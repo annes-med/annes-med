@@ -174,6 +174,7 @@ async function readShot(d){
     const wn=wilayaOf(o.wilaya);if(wn)d.o.code_wilaya=wn;
     d.o.telephone=normTel(d.o.telephone);d.o.telephone_2=normTel(d.o.telephone_2);
     if(!telOk(d.o.telephone)&&telOk(d.o.telephone_2)){d.o.telephone=d.o.telephone_2;d.o.telephone_2=""}
+    if(!telOk(d.o.telephone)){try{const r=await sample("في لقطة الشاشة هذه، الزبون كتب رقم هاتفه (10 أرقام يبدأ بـ 05 أو 06 أو 07، قد يكون مسطرا كرابط). اقرأه رقما برقم بعناية وأرجع الأرقام العشرة فقط بدون أي شيء آخر.",{images:[d.file],modelTier:"default"});const t=normTel(r.text);if(telOk(t))d.o.telephone=t}catch(e3){}}
     const m=d.o.code_wilaya?matchCommune(String(d.o.code_wilaya),d.o.commune):matchCommune("",d.o.commune);
     if(m){d.o.code_wilaya=m[0];d.o.commune=m[1]}
     else if(d.o.commune&&COM[d.o.code_wilaya]){
@@ -182,6 +183,9 @@ async function readShot(d){
         const t=String(r.text||"").trim();const hit=list.find(c=>c===t)||list.find(c=>t.includes(c));
         if(hit)d.o.commune=hit;else{d.o.raw=raw;d.o.commune=""}}catch(e2){d.o.raw=raw;d.o.commune=""}
     }else if(d.o.commune){d.o.raw=d.o.commune;d.o.commune=""}
+    if(d.o.stop_desk&&d.o.code_wilaya&&!(d.o.commune&&hasSD(d.o.code_wilaya,d.o.commune))){
+      const sd=(COM[d.o.code_wilaya]||[]).filter(c=>c[1]);const wn=normA(WF[d.o.code_wilaya-1]);
+      const pick=sd.find(c=>normA(c[0])===wn)||sd[0];if(pick)d.o.commune=pick[0]}
     d.state="edit";
   }catch(err){
     d.state="edit";d.err=err&&err.code==="rate_limited"?"بزاف طلبات، استنى شوية وعاود.":"ما قدرتش نقرا الكابتور — عمّر بيدك.";
@@ -190,7 +194,7 @@ async function readShot(d){
 }
 
 const toDA=v=>{if(typeof v==="number")v=String(Math.round(v));let t=String(v??"").replace(/\s/g,"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));t=t.replace(/[.,]\d{1,2}(?!\d)/,"");let n=parseInt(t.replace(/\D/g,""),10)||0;
-  if(/ألف|الف|alf/i.test(String(v)))n=n*10;else if(n>80000)n=Math.round(n/100);else if(n>0&&n<1000)n=n*10;
+  if(/ألف|الف|الاف|آلاف|ألاف|alf/i.test(String(v)))n=n*10;else if(n>80000)n=Math.round(n/100);else if(n>0&&n<1000)n=n*10;
   return n};
 const autoM=o=>{const p=prod(),v=p.price*(+o.quantite||1)+p.del;return v||""};
 function renderDrafts(){

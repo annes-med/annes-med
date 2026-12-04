@@ -122,9 +122,9 @@ $("#pName").value=ps.name;$("#pPrice").value=ps.price;$("#pDel").value=ps.del;
 const saveProd=()=>{try{localStorage.setItem("prod2",JSON.stringify(prod()))}catch(e){}};
 $("#pName").addEventListener("change",saveProd);$("#pPrice").addEventListener("change",saveProd);$("#pDel").addEventListener("change",()=>{saveProd();drafts.forEach(d=>{if(!d.mEdited)delete d.o.montant});renderDrafts()});
 
-const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع في الجزائر وزبون يطلب منتوجا. استخرج معلومات التوصيل التي كتبها الزبون.
+const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع في الجزائر وزبون يطلب منتوجا. استخرج معلومات التوصيل التي كتبها الزبون (قد تكون موزعة على عدة رسائل: الاسم في رسالة، الهاتف في أخرى، البلدية والولاية في أخرى).
 أرجع JSON فقط بهذه الحقول:
-{"nom_client": "اسم الزبون كما كتبه", "telephone": "رقم الهاتف بصيغة 0XXXXXXXXX (10 أرقام) أو فارغ", "telephone_2": "رقم ثاني إن وجد أو فارغ", "code_wilaya": رقم الولاية من 1 إلى 58 أو null, "commune": "اسم البلدية بالحروف اللاتينية كما تكتب رسميا بالفرنسية (مثل Bab Ezzouar, El Eulma) أو فارغ", "adresse": "العنوان أو الحي إن وجد", "quantite": عدد القطع (1 افتراضيا), "stop_desk": true إذا طلب الاستلام من المكتب/الستوب ديسك وfalse إذا للدار, "remarque": "أي ملاحظة مهمة: مقاس، لون، وقت... أو فارغ", "total": المبلغ الكلي بالدينار، رقم فقط، و null إذا ما كاينش}
+{"nom_client": "اسم الزبون كما كتبه", "telephone": "رقم الهاتف بصيغة 0XXXXXXXXX (10 أرقام) أو فارغ", "telephone_2": "رقم ثاني إن وجد أو فارغ", "code_wilaya": رقم الولاية من 1 إلى 58 أو null, "commune": "اسم البلدية بالحروف اللاتينية كما تكتب رسميا بالفرنسية (مثل Bab Ezzouar, El Eulma, عين الطلبة = Ain Tolba) أو فارغ", "adresse": "العنوان أو الحي إن وجد", "quantite": عدد القطع (1 افتراضيا), "stop_desk": true إذا طلب الاستلام من المكتب/الستوب ديسك وfalse إذا للدار, "remarque": "أي ملاحظة مهمة: مقاس، لون، وقت... أو فارغ", "total": المبلغ الكلي بالدينار، رقم فقط، و null إذا ما كاينش}
 مهم جدا: البائع يكتب دائما المجموع النهائي على الكابتور، إما كرسالة في المحادثة أو مكتوب/مرسوم فوق الصورة (مثل "المجموع 7000"، "7000"، "3900 دج"، "total 4200"). هذا هو "total" ويجب أن تجده. إذا كانت عدة أرقام، خذ المجموع النهائي الذي كتبه البائع (غالبا آخر رقم أو الرقم المكتوب فوق الصورة)، وليس سعر القطعة ولا رقم الهاتف.
 انتبه: في الجزائر يُكتب المبلغ غالبا بالسنتيم: "390 ألف" أو "390000" أو "39 مليون" تعني 3900 دج. أرجع "total" بالدينار دائما (390 ألف = 3900، 390000 = 3900، 7000 دج = 7000).
 الترقيم الرسمي للولايات (1 أدرار ... 16 الجزائر ... 31 وهران ... 49 تيميمون، 50 برج باجي مختار، 51 أولاد جلال، 52 بني عباس، 53 عين صالح، 54 عين قزام، 55 تقرت، 56 جانت، 57 المغير، 58 المنيعة). إذا ذكر البلدية فقط استنتج ولايتها. لا تخترع معلومة غير موجودة.`;
@@ -142,14 +142,23 @@ $("#file").addEventListener("change",async e=>{
 
 async function readShot(d){
   try{
-    const v=await sample.json(PROMPT,{images:[d.file],modelTier:"default"});
+    let v;
+    try{v=await sample.json(PROMPT,{images:[d.file],modelTier:"default"})}
+    catch(e1){if(e1&&e1.code==="rate_limited")throw e1;const r=await sample(PROMPT+"\nأرجع JSON فقط بدون أي نص آخر.",{images:[d.file],modelTier:"default"});const m=String(r.text||"").match(/\{[\s\S]*\}/);v=m?JSON.parse(m[0]):null}
     const o=Array.isArray(v)?v[0]:v;
+    if(!o||typeof o!=="object")throw new Error("empty");
     if(o&&typeof o==="object")for(const k in d.o)if(o[k]!==undefined&&o[k]!==null)d.o[k]=o[k];
     const tot=o&&toDA(o.total);
     if(tot>=100){d.o.montant=tot;d.mEdited=true;d.fromShot=true}
     d.o.telephone=String(d.o.telephone||"").replace(/\D/g,"").replace(/^213/,"0");
     const m=matchCommune(d.o.code_wilaya?String(d.o.code_wilaya):"",d.o.commune)||(d.o.code_wilaya?matchCommune("",d.o.commune):null);
-    if(m){d.o.code_wilaya=m[0];d.o.commune=m[1]}else if(d.o.commune){d.o.raw=d.o.commune;d.o.commune=""}
+    if(m){d.o.code_wilaya=m[0];d.o.commune=m[1]}
+    else if(d.o.commune&&COM[d.o.code_wilaya]){
+      const raw=d.o.commune,list=COM[d.o.code_wilaya].map(c=>c[0]);
+      try{const r=await sample("بلدية جزائرية كتبها زبون: \""+raw+"\" في ولاية "+W[d.o.code_wilaya-1]+". اختر اسمها الرسمي من هذه القائمة فقط وأرجع الاسم كما هو مكتوب حرفيا بدون أي شيء آخر، أو أرجع NONE:\n"+list.join("\n"),{modelTier:"quick"});
+        const t=String(r.text||"").trim();const hit=list.find(c=>c===t)||list.find(c=>t.includes(c));
+        if(hit)d.o.commune=hit;else{d.o.raw=raw;d.o.commune=""}}catch(e2){d.o.raw=raw;d.o.commune=""}
+    }else if(d.o.commune){d.o.raw=d.o.commune;d.o.commune=""}
     d.state="edit";
   }catch(err){
     d.state="edit";d.err=err&&err.code==="rate_limited"?"بزاف طلبات، استنى شوية وعاود.":"ما قدرتش نقرا الكابتور — عمّر بيدك.";

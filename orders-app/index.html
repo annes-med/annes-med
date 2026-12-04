@@ -167,11 +167,11 @@ async function readShot(d){
     if(tot>=100){d.o.montant=tot;d.mEdited=true;d.fromShot=true}
     d.o.telephone=normTel(d.o.telephone);d.o.telephone_2=normTel(d.o.telephone_2);
     if(!telOk(d.o.telephone)&&telOk(d.o.telephone_2)){d.o.telephone=d.o.telephone_2;d.o.telephone_2=""}
-    const m=matchCommune(d.o.code_wilaya?String(d.o.code_wilaya):"",d.o.commune)||(d.o.code_wilaya?matchCommune("",d.o.commune):null);
+    const m=matchCommune(d.o.code_wilaya?String(d.o.code_wilaya):"",d.o.commune);
     if(m){d.o.code_wilaya=m[0];d.o.commune=m[1]}
     else if(d.o.commune&&COM[d.o.code_wilaya]){
       const raw=d.o.commune,list=COM[d.o.code_wilaya].map(c=>c[0]);
-      try{const r=await sample("بلدية جزائرية كتبها زبون: \""+raw+"\" في ولاية "+W[d.o.code_wilaya-1]+". اختر اسمها الرسمي من هذه القائمة فقط وأرجع الاسم كما هو مكتوب حرفيا بدون أي شيء آخر، أو أرجع NONE:\n"+list.join("\n"),{modelTier:"quick"});
+      try{const r=await sample("بلدية جزائرية كتبها زبون: \""+raw+"\" في ولاية "+W[d.o.code_wilaya-1]+". قد يكون اسم حي أو مكان داخل بلدية (مثلا حي الحاسي في مدينة سطيف = بلدية Setif). العنوان الكامل: \""+(d.o.adresse||"")+"\". اختر البلدية الرسمية التي يقع فيها من هذه القائمة فقط وأرجع الاسم كما هو مكتوب حرفيا بدون أي شيء آخر، أو أرجع NONE:\n"+list.join("\n"),{modelTier:"quick"});
         const t=String(r.text||"").trim();const hit=list.find(c=>c===t)||list.find(c=>t.includes(c));
         if(hit)d.o.commune=hit;else{d.o.raw=raw;d.o.commune=""}}catch(e2){d.o.raw=raw;d.o.commune=""}
     }else if(d.o.commune){d.o.raw=d.o.commune;d.o.commune=""}

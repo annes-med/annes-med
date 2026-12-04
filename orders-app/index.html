@@ -264,37 +264,43 @@ $("#drafts").addEventListener("click",async e=>{
   await saveDraft(d,false);renderDrafts();
 });
 
-const sending=new Set();
-async function send(id,rec){
-  if(sending.has(id))return;sending.add(id);renderList();
-  const ref=db.collection("orders").doc(id);
+const sending=new Set();let pend=[],flushT=null;
+function send(id,rec){
+  if(sending.has(id))return;sending.add(id);pend.push({id,rec});renderList();
+  clearTimeout(flushT);flushT=setTimeout(flush,1500);
+}
+async function flush(){
+  const batch=pend.splice(0,40);if(!batch.length)return;
   let st="error",err="";
   if(!mcp){err="الإرسال الأوتوماتيكي ما راهوش متوفر هنا — افتح الصفحة في claude.ai"}
   else try{
-    const o={id,nom_client:rec.nom_client,telephone:rec.telephone,telephone_2:rec.telephone_2,code_wilaya:rec.code_wilaya,commune:rec.commune,adresse:rec.adresse,produit:rec.produit,quantite:rec.quantite,montant:rec.montant,stop_desk:rec.stop_desk,remarque:rec.remarque};
-    await mcp.callTool(SRV,"fire_trigger",{trigger_id:TRIG,text:"ORDER JSON:\n"+JSON.stringify(o)});
+    const arr=batch.map(({id,rec})=>({id,nom_client:rec.nom_client,telephone:rec.telephone,telephone_2:rec.telephone_2,code_wilaya:rec.code_wilaya,commune:rec.commune,adresse:rec.adresse,produit:rec.produit,quantite:rec.quantite,montant:rec.montant,stop_desk:rec.stop_desk,remarque:rec.remarque}));
+    await mcp.callTool(SRV,"fire_trigger",{trigger_id:TRIG,text:"ORDERS JSON ARRAY:\n"+JSON.stringify(arr)});
     st="queued";
   }catch(x){
-    const c=x&&x.code;
-    err=c==="server_not_connected"||c==="not_in_manifest"||c==="approval_required"?"لازم توافق على الإرسال (Claude Code) — عاود اضغط «ابعث»":c==="needs_reauth"?"عاود اربط Claude Code في الإعدادات":c==="server_unavailable"||c==="upstream_error"?"ما نعرفش إذا تبعثت — شوف في EcoTrack قبل ما تعاود":"ما تبعثتش: "+(x&&x.message||"خطأ").slice(0,120);
+    const c=x&&x.code,m=String(x&&x.message||"");
+    err=/too many times|in the past hour/i.test(m)?"تعدّى الحد تاع الإرسال في الساعة — استنى شوية واضغط «عاود ابعث اللي فيهم مشكل»":c==="server_not_connected"||c==="not_in_manifest"||c==="approval_required"?"لازم توافق على الإرسال (Claude Code) — عاود اضغط «ابعث»":c==="needs_reauth"?"عاود اربط Claude Code في الإعدادات":c==="server_unavailable"||c==="upstream_error"?"ما نعرفش إذا تبعثت — شوف في EcoTrack قبل ما تعاود":"ما تبعثتش: "+m.slice(0,120);
   }
-  try{await ref.update({status:st,error:err,sentAt:st==="queued"?Date.now():0})}catch(x){}
-  sending.delete(id);renderList();
+  for(const {id} of batch){try{await db.collection("orders").doc(id).update({status:st,error:err,sentAt:st==="queued"?Date.now():0})}catch(x){}sending.delete(id)}
+  renderList();
+  if(pend.length)flushT=setTimeout(flush,500);
 }
 function renderList(){
   const c={new:0,sent:0,error:0};orders.forEach(o=>c[o.status]=(c[o.status]||0)+1);
   $("#tabs").innerHTML=Object.keys(ST).map(k=>`<button data-t="${k}" aria-pressed="${tab===k}">${ST[k]} (${c[k]||0})</button>`).join("");
   const rows=orders.filter(o=>o.status===tab).sort((a,b)=>b.created-a.created);
-  $("#list").innerHTML=rows.length?rows.map(o=>`<div class="row">
+  const retry=tab==="error"&&rows.length>1&&!rows.some(o=>sending.has(o._id))?`<div class="bar" style="margin:8px 0"><button class="main" data-r="1">عاود ابعث اللي فيهم مشكل (${rows.length})</button></div>`:"";
+  $("#list").innerHTML=retry+(rows.length?rows.map(o=>`<div class="row">
     <div><span class="n">${esc(o.nom_client)}</span>${o.status!=="new"?`<span class="badge ${o.status==="queued"?"sent":esc(o.status)}">${esc(ST[o.status]||"")}</span>`:""}
     <div class="m">${esc(o.telephone)} · ${esc(o.wilaya)} · ${esc(o.commune)}${o.stop_desk?" · Stop Desk":""}</div>
     <div class="m">${esc(o.produit)} × ${esc(o.quantite)}${o.tracking?" · تتبع: "+esc(o.tracking):""}${o.error?` · <span class="err">${esc(o.error)}</span>`:""}</div></div>
     <div class="p">${esc(Number(o.montant).toLocaleString("fr-DZ"))} دج</div>
     ${o.status!=="queued"?`<div class="bt">${sending.has(o._id)?`<span class="m">راهي تتبعث…</span>`:`<button class="main" data-s="${esc(o._id)}">ابعث</button>`}<button class="del" data-x="${esc(o._id)}">حذف</button></div>`:""}
-  </div>`).join(""):`<p class="empty">ما كاين حتى طلبية ${ST[tab]}.</p>`;
+  </div>`).join(""):`<p class="empty">ما كاين حتى طلبية ${ST[tab]}.</p>`);
 }
 $("#tabs").addEventListener("click",e=>{const t=e.target.dataset.t;if(t){tab=t;renderList()}});
 $("#list").addEventListener("click",async e=>{
+  if(e.target.dataset.r&&db){e.target.disabled=true;for(const o of orders.filter(x=>x.status==="error"))send(o._id,o);return}
   const sid=e.target.dataset.s;if(sid&&db){const o=orders.find(x=>x._id===sid);if(o)send(sid,o);return}
   const id=e.target.dataset.x;if(!id||!db)return;
   if(e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="أكّد الحذف";return}

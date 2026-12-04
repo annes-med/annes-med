@@ -22,7 +22,7 @@ header .wrap{padding-bottom:0}
 h1{font-size:clamp(26px,6vw,38px);line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
 header p{margin:6px 0 0;font-size:15px}
 h2{font-size:20px;margin:28px 0 10px}
-.set{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.set{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
 textarea{min-height:60px;resize:vertical}
@@ -74,7 +74,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="set">
     <div><label for="pName">المنتوج</label><input id="pName" placeholder="اسم المنتوج"></div>
     <div><label for="pPrice">السعر (دج)</label><input id="pPrice" type="number" inputmode="numeric" placeholder="0"></div>
-    <label class="chk" style="grid-column:1/-1"><input id="pFee" type="checkbox"> زيد سعر التوصيل على المبلغ اللي يخلصو الزبون</label>
+    <div><label for="pDel">التوصيل (دج)</label><input id="pDel" type="number" inputmode="numeric" placeholder="0"></div>
   </div>
 
   <label class="drop" for="file">
@@ -106,7 +106,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let db=null,sample=null,mcp=null,orders=[],tab="new",drafts=[],dn=0;
 const wOpts=sel=>'<option value="">— الولاية —</option>'+W.map((w,i)=>`<option value="${i+1}"${+sel===i+1?" selected":""}>${String(i+1).padStart(2,"0")} ${w}</option>`).join("");
-const prod=()=>({name:$("#pName").value.trim(),price:+$("#pPrice").value||0,fee:$("#pFee").checked});
+const prod=()=>({name:$("#pName").value.trim(),price:+$("#pPrice").value||0,del:+$("#pDel").value||0});
 const fee=(w,sd)=>{const f=FEE[w];return f?f[sd?1:0]:0};
 const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\b(el|al|ain|oued|beni|sidi|bordj|ouled)\b/g,m=>m).replace(/[^a-z0-9\u0600-\u06ff]/g,"");
 const lev=(a,b)=>{const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return m[b.length]};
@@ -117,9 +117,10 @@ function matchCommune(w,name){const n=norm(name);if(!n)return null;let best=null
 const hasSD=(w,c)=>{const x=(COM[w]||[]).find(e=>e[0]===c);return x?!!x[1]:false};
 
 // settings
-try{const s=JSON.parse(localStorage.getItem("prod")||"{}");$("#pName").value=s.name||"";$("#pPrice").value=s.price||"";$("#pFee").checked=!!s.fee}catch(e){}
-const saveProd=()=>{try{localStorage.setItem("prod",JSON.stringify(prod()))}catch(e){};if(db)db.doc("settings/product").set(prod()).catch(()=>{})};
-$("#pName").addEventListener("change",saveProd);$("#pPrice").addEventListener("change",saveProd);$("#pFee").addEventListener("change",()=>{saveProd();drafts.forEach(d=>delete d.o.montant);renderDrafts()});
+const DEF={name:"كتاب تحفيظ",price:3500,del:400};let ps=DEF;try{ps=Object.assign({},DEF,JSON.parse(localStorage.getItem("prod2")||"{}"))}catch(e){}
+$("#pName").value=ps.name;$("#pPrice").value=ps.price;$("#pDel").value=ps.del;
+const saveProd=()=>{try{localStorage.setItem("prod2",JSON.stringify(prod()))}catch(e){}};
+$("#pName").addEventListener("change",saveProd);$("#pPrice").addEventListener("change",saveProd);$("#pDel").addEventListener("change",()=>{saveProd();drafts.forEach(d=>{if(!d.mEdited)delete d.o.montant});renderDrafts()});
 
 const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع في الجزائر وزبون يطلب منتوجا. استخرج معلومات التوصيل التي كتبها الزبون.
 أرجع JSON فقط بهذه الحقول:
@@ -152,7 +153,7 @@ async function readShot(d){
   renderDrafts();
 }
 
-const autoM=o=>{const p=prod(),v=p.price*(+o.quantite||1)+(p.fee&&o.code_wilaya?fee(o.code_wilaya,o.stop_desk):0);return v||""};
+const autoM=o=>{const p=prod(),v=p.price*(+o.quantite||1)+p.del;return v||""};
 function renderDrafts(){
   $("#drafts").innerHTML=drafts.map(d=>{
     const o=d.o,p=prod();
@@ -170,7 +171,7 @@ function renderDrafts(){
         <div class="full"><label>العنوان</label><input data-k="adresse" value="${esc(o.adresse)}"></div>
         <div><label>الكمية</label><input data-k="quantite" type="number" min="1" inputmode="numeric" value="${esc(o.quantite||1)}"></div>
         <div><label>التوصيل</label><select data-k="stop_desk"><option value="0"${o.stop_desk?"":" selected"}>للدار</option><option value="1"${o.stop_desk?" selected":""}>Stop Desk</option></select></div>
-        <div class="full"><label>المبلغ اللي يخلصو الزبون (دج)</label><input data-k="montant" type="number" inputmode="numeric" value="${esc(o.montant??autoM(o))}"><div class="hint">${o.code_wilaya?`سعر التوصيل: ${fee(o.code_wilaya,o.stop_desk)} دج${p.fee?" (داخل في المبلغ)":""}`:""}${o.stop_desk&&o.commune&&!hasSD(o.code_wilaya,o.commune)?` · <span class="err">ما كانش Stop Desk في هاد البلدية</span>`:""}</div></div>
+        <div class="full"><label>المبلغ اللي يخلصو الزبون (دج)</label><input data-k="montant" type="number" inputmode="numeric" value="${esc(o.montant??autoM(o))}"><div class="hint">${esc(p.price)} × ${esc(o.quantite||1)} + ${esc(p.del)} توصيل${o.code_wilaya?` · World Express ياخذ ${fee(o.code_wilaya,o.stop_desk)} دج`:""}${o.stop_desk&&o.commune&&!hasSD(o.code_wilaya,o.commune)?` · <span class="err">ما كانش Stop Desk في هاد البلدية</span>`:""}</div></div>
         <div class="full"><label>ملاحظة</label><textarea data-k="remarque">${esc(o.remarque)}</textarea></div>
       </div></div>
       <div class="acts"><button class="main" data-a="save">حفظ وابعث</button><button class="del" data-a="drop">حذف</button><span class="err" data-msg></span></div>
@@ -258,7 +259,6 @@ $("#csv").addEventListener("click",async()=>{
   mcp=await claude.use("mcp");
   db=await claude.use("db");
   if(!db)return;
-  try{const s=await db.doc("settings/product").get();const v=s&&(s.data?s.data():s);if(v&&v.name&&!$("#pName").value){$("#pName").value=v.name;$("#pPrice").value=v.price||""}}catch(e){}
   db.collection("orders").onSnapshot(snap=>{clearTimeout(t);
     const docs=snap.docs||snap||[];
     orders=docs.map(d=>{const v=d.data?d.data():d;return Object.assign({},v,{_id:d.id})});renderList();

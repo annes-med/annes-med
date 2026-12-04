@@ -60,6 +60,7 @@ button:disabled{opacity:.5;cursor:default}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin:0}.chk input{width:22px;min-height:22px}
 .hint{font-size:13px;color:var(--mute);margin-top:3px}
 .bulk{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1.5px solid var(--line);margin-top:12px}.bulk .m{color:var(--mute);font-size:14px}
+.cfg{margin-top:16px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}.cfg summary{cursor:pointer;font-weight:600;min-height:28px}.cfg .set{margin-top:10px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:520px){.bill .body{grid-template-columns:minmax(0,1fr)}.bill img{width:100%;max-height:180px}.set{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.bill{animation:in .25s ease-out}@keyframes in{from{transform:translateY(8px);opacity:0}}}
@@ -68,15 +69,16 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <header><div class="wrap">
   <h1>من كابتور مسنجر إلى طلبية توصيل</h1>
-  <p>حط الكابتور، راجع المعلومات، واحفظ. وكي تحفظ، الطلبية تتبعث وحدها لـ World Express.</p>
+  <p>زيد كابتور ولا بزاف، راجع، واضغط «حفظ وابعث». الطلبيات تروح وحدها لـ World Express.</p>
 </div></header>
 
 <div class="wrap">
+  <details class="cfg"><summary id="cfgSum">المنتوج والسعر</summary>
   <div class="set">
     <div><label for="pName">المنتوج</label><input id="pName" placeholder="اسم المنتوج"></div>
     <div><label for="pPrice">السعر (دج)</label><input id="pPrice" type="number" inputmode="numeric" placeholder="0"></div>
     <div><label for="pDel">التوصيل (دج)</label><input id="pDel" type="number" inputmode="numeric" placeholder="0"></div>
-  </div>
+  </div></details>
 
   <label class="drop" for="file">
     <b>+ زيد كابتورات</b>
@@ -88,12 +90,14 @@ button:disabled{opacity:.5;cursor:default}
   <div id="drafts"></div>
 
   <h2>الطلبيات</h2>
+  <p class="m" id="sum"></p>
   <div class="tabs" id="tabs"></div>
+  <input id="q" type="search" placeholder="قلّب بالاسم، الهاتف ولا رقم التتبع" style="margin-top:10px">
   <div id="list"><p class="empty">راهي تتحمّل…</p></div>
   <div class="bar">
     <button id="csv">تحميل ملف Excel (CSV)</button>
   </div>
-  <p class="note">كي تضغط <b>«حفظ وابعث»</b> الطلبية تروح لـ World Express في دقيقة ولا زوج. رقم التتبع تلقاه في حسابك في EcoTrack. أول مرة، Claude يطلب منك توافق على الإرسال.</p>
+  <p class="note">الطلبيات تروح لـ World Express في دقيقة ولا زوج، مجموعين في إرسال واحد. رقم التتبع تلقاه في EcoTrack، ولا قول لـ Claude «جيب أرقام التتبع». الكابتور اللي تبعث ما يتقبلش مرة ثانية، والزبون اللي عندو طلبية من قبل يطلعلك تحذير.</p>
 </div>
 
 <script>
@@ -106,11 +110,11 @@ const normA=t=>String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإ
 function wilayaOf(name){const n=normA(name);if(n.length<2)return 0;let best=0,bs=1e9;
   for(let i=0;i<W.length;i++)for(const c of [W[i],WF[i]]){const m=normA(c);if(!m)continue;const d=lev(n,m)/Math.max(n.length,m.length,3);if(d<bs){bs=d;best=i+1}}
   return bs<=0.34?best:0}
-const ST={new:"ما تبعثتش",queued:"تبعثت",error:"فيها مشكل"};
+const ST={queued:"تبعثت",error:"فيها مشكل",new:"ما تبعثتش"};
 const TRIG="trig_01HqFoxUrJiFTQmEiaUvaF2W",SRV="Claude Code Remote";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let db=null,sample=null,mcp=null,orders=[],tab="new",drafts=[],dn=0;
+let db=null,sample=null,mcp=null,orders=[],tab="queued",drafts=[],dn=0,first=true,qv="";
 const wOpts=sel=>'<option value="">— الولاية —</option>'+W.map((w,i)=>`<option value="${i+1}"${+sel===i+1?" selected":""}>${String(i+1).padStart(2,"0")} ${w}</option>`).join("");
 const prod=()=>({name:$("#pName").value.trim(),price:+$("#pPrice").value||0,del:+$("#pDel").value||0});
 const fee=(w,sd)=>{const f=FEE[w];return f?f[sd?1:0]:0};
@@ -125,12 +129,13 @@ const hasSD=(w,c)=>{const x=(COM[w]||[]).find(e=>e[0]===c);return x?!!x[1]:false
 // settings
 const DEF={name:"كتاب تحفيظ",price:3500,del:400};let ps=DEF;try{ps=Object.assign({},DEF,JSON.parse(localStorage.getItem("prod2")||"{}"))}catch(e){}
 $("#pName").value=ps.name;$("#pPrice").value=ps.price;$("#pDel").value=ps.del;
-const saveProd=()=>{try{localStorage.setItem("prod2",JSON.stringify(prod()))}catch(e){}};
+const cfgSum=()=>{const p=prod();$("#cfgSum").textContent=p.name+" · "+p.price+" دج + "+p.del+" توصيل (اضغط باش تبدل)"};cfgSum();
+const saveProd=()=>{try{localStorage.setItem("prod2",JSON.stringify(prod()))}catch(e){};cfgSum()};
 $("#pName").addEventListener("change",saveProd);$("#pPrice").addEventListener("change",saveProd);$("#pDel").addEventListener("change",()=>{saveProd();drafts.forEach(d=>{if(!d.mEdited)delete d.o.montant});renderDrafts()});
 
 const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع في الجزائر وزبون يطلب منتوجا. استخرج معلومات التوصيل التي كتبها الزبون (قد تكون موزعة على عدة رسائل: الاسم في رسالة، الهاتف في أخرى، البلدية والولاية في أخرى).
 أرجع JSON فقط بهذه الحقول:
-{"nom_client": "اسم الزبون كما كتبه في الرسائل. إذا لم يكتب اسمه، خذ اسم حساب مسنجر المكتوب في أعلى الشاشة بجانب الصورة (اسم المحادثة). إذا لم تجد أي اسم، اكتب زبون", "telephone": "رقم هاتف الزبون (وليس رقم البائع) بصيغة 0XXXXXXXXX: 10 أرقام يبدأ بـ 05 أو 06 أو 07، احذف الفراغات و+213. انسخ الأرقام بدقة رقما برقم. فارغ إذا لم يوجد", "telephone_2": "رقم ثاني إن وجد أو فارغ", "wilaya": "اسم الولاية كما كتبه الزبون حرفيا (مثل تيبازة، Tipaza، سطيف) أو فارغ", "code_wilaya": رقم الولاية من 1 إلى 58 أو null, "commune": "اسم البلدية بالحروف اللاتينية كما تكتب رسميا بالفرنسية (مثل Bab Ezzouar, El Eulma, عين الطلبة = Ain Tolba) أو فارغ", "adresse": "العنوان أو الحي إن وجد", "quantite": عدد القطع (1 افتراضيا), "stop_desk": true إذا طلب الاستلام من المكتب/الستوب ديسك وfalse إذا للدار, "remarque": "فقط إذا طلب الزبون يوما أو وقتا معينا للتوصيل، اكتبه باختصار (مثل: التوصيل نهار الخميس). غير ذلك اتركه فارغا تماما، لا تكتب أي ملاحظة أخرى", "total": المبلغ الكلي بالدينار، رقم فقط، و null إذا ما كاينش}
+{"nom_client": "اسم الزبون كما كتبه في الرسائل. إذا لم يكتب اسمه، خذ اسم حساب مسنجر المكتوب في أعلى الشاشة بجانب الصورة (اسم المحادثة). إذا لم تجد أي اسم، اكتب زبون", "telephone": "رقم هاتف الزبون (وليس رقم البائع) بصيغة 0XXXXXXXXX: 10 أرقام يبدأ بـ 05 أو 06 أو 07، احذف الفراغات و+213. انسخ الأرقام بدقة رقما برقم. فارغ إذا لم يوجد", "telephone_2": "رقم ثاني إن وجد أو فارغ", "wilaya": "اسم الولاية كما كتبه الزبون حرفيا (مثل تيبازة، Tipaza، سطيف) أو فارغ", "code_wilaya": رقم الولاية من 1 إلى 58 أو null, "commune": "اسم البلدية بالحروف اللاتينية كما تكتب رسميا بالفرنسية (مثل Bab Ezzouar, El Eulma, عين الطلبة = Ain Tolba) أو فارغ", "adresse": "العنوان أو الحي إن كتبه الزبون (ليس اسمه ولا رقمه)، أو فارغ", "quantite": عدد القطع (1 افتراضيا), "stop_desk": true إذا طلب الاستلام من المكتب/الستوب ديسك وfalse إذا للدار, "remarque": "فقط شيئان: (1) إذا طلب الزبون يوما أو وقتا معينا للتوصيل، اكتبه باختصار (مثل: التوصيل نهار الخميس). (2) إذا ذكر الرواية حفص أو ورش، اكتبها (مثل: حفص). غير ذلك اتركه فارغا تماما، لا تكتب أي ملاحظة أخرى ولا وصف المنتوج", "total": المبلغ الكلي بالدينار، رقم فقط، و null إذا ما كاينش}
 مهم جدا: البائع يكتب دائما المجموع النهائي على الكابتور، إما كرسالة في المحادثة أو مكتوب/مرسوم فوق الصورة (مثل "المجموع 7000"، "7000"، "3900 دج"، "total 4200"). هذا هو "total" ويجب أن تجده. إذا كانت عدة أرقام، خذ المجموع النهائي الذي كتبه البائع (غالبا آخر رقم أو الرقم المكتوب فوق الصورة)، وليس سعر القطعة ولا رقم الهاتف.
 انتبه: في الجزائر يُكتب المبلغ غالبا بالسنتيم: "390 ألف" أو "390000" أو "39 مليون" تعني 3900 دج. أرجع "total" بالدينار دائما (390 ألف = 3900، 390000 = 3900، 7000 دج = 7000).
 الترقيم الرسمي للولايات (1 أدرار ... 16 الجزائر ... 31 وهران ... 49 تيميمون، 50 برج باجي مختار، 51 أولاد جلال، 52 بني عباس، 53 عين صالح، 54 عين قزام، 55 تقرت، 56 جانت، 57 المغير، 58 المنيعة). إذا ذكر البلدية فقط استنتج ولايتها. لا تخترع معلومة غير موجودة.`;
@@ -157,7 +162,8 @@ $("#file").addEventListener("change",async e=>{
   if(skipped.length){$("#aiMsg").hidden=false;$("#aiMsg").textContent="⚠️ "+skipped.length+" كابتور تبعث من قبل وما زدتوش ("+skipped.join("، ")+")."}
   else if(sample)$("#aiMsg").hidden=true;
   renderDrafts();
-  if(sample)for(const d of drafts.filter(x=>x.state==="wait"))await readShot(d);
+  if(sample){const q=drafts.filter(x=>x.state==="wait"&&!x.busy);q.forEach(x=>x.busy=true);
+    await Promise.all([0,1,2].map(async()=>{while(q.length)await readShot(q.shift())}))}
 });
 
 async function readShot(d){
@@ -186,6 +192,8 @@ async function readShot(d){
     if(d.o.stop_desk&&d.o.code_wilaya&&!(d.o.commune&&hasSD(d.o.code_wilaya,d.o.commune))){
       const sd=(COM[d.o.code_wilaya]||[]).filter(c=>c[1]);const wn=normA(WF[d.o.code_wilaya-1]);
       const pick=sd.find(c=>normA(c[0])===wn)||sd[0];if(pick)d.o.commune=pick[0]}
+    const ad=String(d.o.adresse||"").trim();
+    if(!ad||ad===String(d.o.nom_client).trim()||/^[\d\s+]+$/.test(ad))d.o.adresse=d.o.commune||"";
     d.state="edit";
   }catch(err){
     d.state="edit";d.err=err&&err.code==="rate_limited"?"بزاف طلبات، استنى شوية وعاود.":"ما قدرتش نقرا الكابتور — عمّر بيدك.";
@@ -264,7 +272,7 @@ $("#drafts").addEventListener("click",async e=>{
   await saveDraft(d,false);renderDrafts();
 });
 
-const sending=new Set();let pend=[],flushT=null;
+const sending=new Set();let pend=[],flushT=null,retries=0;
 function send(id,rec){
   if(sending.has(id))return;sending.add(id);pend.push({id,rec});renderList();
   clearTimeout(flushT);flushT=setTimeout(flush,1500);
@@ -279,25 +287,32 @@ async function flush(){
     st="queued";
   }catch(x){
     const c=x&&x.code,m=String(x&&x.message||"");
-    err=/too many times|in the past hour/i.test(m)?"تعدّى الحد تاع الإرسال في الساعة — استنى شوية واضغط «عاود ابعث اللي فيهم مشكل»":c==="server_not_connected"||c==="not_in_manifest"||c==="approval_required"?"لازم توافق على الإرسال (Claude Code) — عاود اضغط «ابعث»":c==="needs_reauth"?"عاود اربط Claude Code في الإعدادات":c==="server_unavailable"||c==="upstream_error"?"ما نعرفش إذا تبعثت — شوف في EcoTrack قبل ما تعاود":"ما تبعثتش: "+m.slice(0,120);
+    err=/too many times|in the past hour/i.test(m)?"تعدّى الحد تاع الإرسال في الساعة — الصفحة تعاود وحدها بعد 10 دقايق إذا بقات مفتوحة، ولا اضغط «عاود ابعث» من بعد":c==="server_not_connected"||c==="not_in_manifest"||c==="approval_required"?"لازم توافق على الإرسال (Claude Code) — عاود اضغط «ابعث»":c==="needs_reauth"?"عاود اربط Claude Code في الإعدادات":c==="server_unavailable"||c==="upstream_error"?"ما نعرفش إذا تبعثت — شوف في EcoTrack قبل ما تعاود":"ما تبعثتش: "+m.slice(0,120);
   }
   for(const {id} of batch){try{await db.collection("orders").doc(id).update({status:st,error:err,sentAt:st==="queued"?Date.now():0})}catch(x){}sending.delete(id)}
+  if(/الحد تاع الإرسال/.test(err)&&retries<4){retries++;setTimeout(()=>{for(const {id,rec} of batch){const o=orders.find(x=>x._id===id);if(o&&o.status==="error")send(id,o)}},10*60*1000)}
+  if(st==="queued")retries=0;
   renderList();
   if(pend.length)flushT=setTimeout(flush,500);
 }
 function renderList(){
   const c={new:0,sent:0,error:0};orders.forEach(o=>c[o.status]=(c[o.status]||0)+1);
   $("#tabs").innerHTML=Object.keys(ST).map(k=>`<button data-t="${k}" aria-pressed="${tab===k}">${ST[k]} (${c[k]||0})</button>`).join("");
-  const rows=orders.filter(o=>o.status===tab).sort((a,b)=>b.created-a.created);
-  const retry=tab==="error"&&rows.length>1&&!rows.some(o=>sending.has(o._id))?`<div class="bar" style="margin:8px 0"><button class="main" data-r="1">عاود ابعث اللي فيهم مشكل (${rows.length})</button></div>`:"";
+  const today=new Date().toDateString(),td=orders.filter(o=>new Date(o.created).toDateString()===today);
+  $("#sum").textContent=td.length?"اليوم: "+td.length+" طلبية · "+td.reduce((a,o)=>a+(+o.montant||0),0).toLocaleString("fr-DZ")+" دج":"";
+  const qn=qv.replace(/\s/g,"").toLowerCase();
+  let rows=orders.filter(o=>o.status===tab&&(!qn||(String(o.nom_client)+o.telephone+o.tracking).replace(/\s/g,"").toLowerCase().includes(qn))).sort((a,b)=>b.created-a.created);
+  const more=rows.length>60;rows=rows.slice(0,60);
+  const retry=tab==="error"&&rows.length>0&&!rows.some(o=>sending.has(o._id))?`<div class="bar" style="margin:8px 0"><button class="main" data-r="1">عاود ابعث اللي فيهم مشكل (${rows.length})</button></div>`:"";
   $("#list").innerHTML=retry+(rows.length?rows.map(o=>`<div class="row">
     <div><span class="n">${esc(o.nom_client)}</span>${o.status!=="new"?`<span class="badge ${o.status==="queued"?"sent":esc(o.status)}">${esc(ST[o.status]||"")}</span>`:""}
     <div class="m">${esc(o.telephone)} · ${esc(o.wilaya)} · ${esc(o.commune)}${o.stop_desk?" · Stop Desk":""}</div>
-    <div class="m">${esc(o.produit)} × ${esc(o.quantite)}${o.tracking?" · تتبع: "+esc(o.tracking):""}${o.error?` · <span class="err">${esc(o.error)}</span>`:""}</div></div>
+    <div class="m">${day(o.created)} · ${esc(o.produit)} × ${esc(o.quantite)}${o.remarque?" · "+esc(o.remarque):""}${o.tracking?" · تتبع: "+esc(o.tracking):""}${o.error?` · <span class="err">${esc(o.error)}</span>`:""}</div></div>
     <div class="p">${esc(Number(o.montant).toLocaleString("fr-DZ"))} دج</div>
     ${o.status!=="queued"?`<div class="bt">${sending.has(o._id)?`<span class="m">راهي تتبعث…</span>`:`<button class="main" data-s="${esc(o._id)}">ابعث</button>`}<button class="del" data-x="${esc(o._id)}">حذف</button></div>`:""}
-  </div>`).join(""):`<p class="empty">ما كاين حتى طلبية ${ST[tab]}.</p>`);
+  </div>`).join("")+(more?`<p class="empty">يبانو غير آخر 60 — قلّب باش تلقى الباقي.</p>`:""):`<p class="empty">ما كاين حتى طلبية ${ST[tab]}${qn?" بهاد البحث":""}.</p>`);
 }
+$("#q").addEventListener("input",e=>{qv=e.target.value;renderList()});
 $("#tabs").addEventListener("click",e=>{const t=e.target.dataset.t;if(t){tab=t;renderList()}});
 $("#list").addEventListener("click",async e=>{
   if(e.target.dataset.r&&db){e.target.disabled=true;for(const o of orders.filter(x=>x.status==="error"))send(o._id,o);return}
@@ -325,7 +340,9 @@ $("#csv").addEventListener("click",async()=>{
   if(!db)return;
   db.collection("orders").onSnapshot(snap=>{clearTimeout(t);
     const docs=snap.docs||snap||[];
-    orders=docs.map(d=>{const v=d.data?d.data():d;return Object.assign({},v,{_id:d.id})});renderList();
+    orders=docs.map(d=>{const v=d.data?d.data():d;return Object.assign({},v,{_id:d.id})});
+    if(first){first=false;if(orders.some(o=>o.status==="error"))tab="error"}
+    renderList();
   },()=>{clearTimeout(t);$("#list").innerHTML='<p class="empty err">مشكل في تحميل الطلبيات.</p>'});
 })();
 }

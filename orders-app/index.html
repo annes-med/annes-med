@@ -144,7 +144,7 @@ async function readShot(d){
     const v=await sample.json(PROMPT,{images:[d.file],modelTier:"default"});
     const o=Array.isArray(v)?v[0]:v;
     if(o&&typeof o==="object")for(const k in d.o)if(o[k]!==undefined&&o[k]!==null)d.o[k]=o[k];
-    const tot=o&&parseInt(String(o.total??"").replace(/[^\d]/g,""),10);
+    const tot=o&&toDA(o.total);
     if(tot>=100){d.o.montant=tot;d.mEdited=true;d.fromShot=true}
     d.o.telephone=String(d.o.telephone||"").replace(/\D/g,"").replace(/^213/,"0");
     const m=matchCommune(d.o.code_wilaya?String(d.o.code_wilaya):"",d.o.commune)||(d.o.code_wilaya?matchCommune("",d.o.commune):null);
@@ -156,6 +156,7 @@ async function readShot(d){
   renderDrafts();
 }
 
+const toDA=v=>{if(typeof v==="number")return Math.round(v);let t=String(v??"").replace(/\s/g,"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));t=t.replace(/[.,]\d{1,2}(?!\d)/,"");return parseInt(t.replace(/\D/g,""),10)||0};
 const autoM=o=>{const p=prod(),v=p.price*(+o.quantite||1)+p.del;return v||""};
 function renderDrafts(){
   $("#drafts").innerHTML=drafts.map(d=>{
@@ -198,6 +199,8 @@ $("#drafts").addEventListener("click",async e=>{
   const tel=String(o.telephone).replace(/\D/g,"");
   const miss=[!o.nom_client&&"الاسم",!/^0[5-7]\d{8}$|^0\d{8}$/.test(tel)&&"الهاتف",!o.code_wilaya&&"الولاية",!o.commune&&"البلدية",!prod().name&&"اسم المنتوج (في الفوق)"].filter(Boolean);
   if(miss.length){msg.textContent="ناقص: "+miss.join("، ");return}
+  const mt=+(o.montant??autoM(o))||0;
+  if(mt<100||mt>80000){msg.textContent="المبلغ غالط ("+mt+" دج) — World Express يقبل حتى 80000 دج.";return}
   if(o.stop_desk&&!hasSD(o.code_wilaya,o.commune)){msg.textContent="ما كانش Stop Desk في هاد البلدية — بدّل للدار.";return}
   if(!db){msg.textContent="الحفظ ما راهوش متوفر (لازم تكون مسجل في Claude).";return}
   const p=prod(),q=+o.quantite||1;

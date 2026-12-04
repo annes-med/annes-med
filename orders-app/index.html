@@ -126,6 +126,7 @@ const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع 
 أرجع JSON فقط بهذه الحقول:
 {"nom_client": "اسم الزبون كما كتبه", "telephone": "رقم الهاتف بصيغة 0XXXXXXXXX (10 أرقام) أو فارغ", "telephone_2": "رقم ثاني إن وجد أو فارغ", "code_wilaya": رقم الولاية من 1 إلى 58 أو null, "commune": "اسم البلدية بالحروف اللاتينية كما تكتب رسميا بالفرنسية (مثل Bab Ezzouar, El Eulma) أو فارغ", "adresse": "العنوان أو الحي إن وجد", "quantite": عدد القطع (1 افتراضيا), "stop_desk": true إذا طلب الاستلام من المكتب/الستوب ديسك وfalse إذا للدار, "remarque": "أي ملاحظة مهمة: مقاس، لون، وقت... أو فارغ", "total": المبلغ الكلي بالدينار، رقم فقط، و null إذا ما كاينش}
 مهم جدا: البائع يكتب دائما المجموع النهائي على الكابتور، إما كرسالة في المحادثة أو مكتوب/مرسوم فوق الصورة (مثل "المجموع 7000"، "7000"، "3900 دج"، "total 4200"). هذا هو "total" ويجب أن تجده. إذا كانت عدة أرقام، خذ المجموع النهائي الذي كتبه البائع (غالبا آخر رقم أو الرقم المكتوب فوق الصورة)، وليس سعر القطعة ولا رقم الهاتف.
+انتبه: في الجزائر يُكتب المبلغ غالبا بالسنتيم: "390 ألف" أو "390000" أو "39 مليون" تعني 3900 دج. أرجع "total" بالدينار دائما (390 ألف = 3900، 390000 = 3900، 7000 دج = 7000).
 الترقيم الرسمي للولايات (1 أدرار ... 16 الجزائر ... 31 وهران ... 49 تيميمون، 50 برج باجي مختار، 51 أولاد جلال، 52 بني عباس، 53 عين صالح، 54 عين قزام، 55 تقرت، 56 جانت، 57 المغير، 58 المنيعة). إذا ذكر البلدية فقط استنتج ولايتها. لا تخترع معلومة غير موجودة.`;
 
 function blank(img){return{id:"d"+(++dn),img,state:"wait",o:{nom_client:"",telephone:"",telephone_2:"",code_wilaya:"",commune:"",adresse:"",quantite:1,stop_desk:false,remarque:""}}}
@@ -156,7 +157,9 @@ async function readShot(d){
   renderDrafts();
 }
 
-const toDA=v=>{if(typeof v==="number")return Math.round(v);let t=String(v??"").replace(/\s/g,"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));t=t.replace(/[.,]\d{1,2}(?!\d)/,"");return parseInt(t.replace(/\D/g,""),10)||0};
+const toDA=v=>{if(typeof v==="number")v=String(Math.round(v));let t=String(v??"").replace(/\s/g,"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));t=t.replace(/[.,]\d{1,2}(?!\d)/,"");let n=parseInt(t.replace(/\D/g,""),10)||0;
+  if(/ألف|الف|alf/i.test(String(v)))n=n*10;else if(n>80000)n=Math.round(n/100);else if(n>0&&n<1000)n=n*10;
+  return n};
 const autoM=o=>{const p=prod(),v=p.price*(+o.quantite||1)+p.del;return v||""};
 function renderDrafts(){
   $("#drafts").innerHTML=drafts.map(d=>{

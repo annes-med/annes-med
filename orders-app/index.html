@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلبيات مسنجر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working shipping desk, quick and plain, for a seller on a phone.
+   IDEA: a waybill (bon de livraison) - each order is a parcel label you check before it leaves.
+   PICTURE: the upload slot and the stack of filled labels are the picture.
+   COLOUR and TYPE: parcel-tape yellow, ink black, courier blue for actions; Cairo for Arabic.
+   LAYOUT: one calm column, upload on top, drafts, then saved orders by status. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#141414,#f1f1ee);--mute:light-dark(#5d5f63,#a4a7ad);--line:light-dark(#d9d9d6,#33363c);--card:light-dark(#fff,#1b1e23);--tape:#ffc928;--blue:light-dark(#1f4fd8,#7c9cff);--bad:light-dark(#c0261c,#ff7a6e);--ok:light-dark(#1d6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Cairo,Tahoma,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 60px}
+header{background:var(--tape);color:#141414;padding:22px 16px 18px}
+header .wrap{padding-bottom:0}
+h1{font-size:clamp(26px,6vw,38px);line-height:1.1;margin:0;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;font-size:15px}
+h2{font-size:20px;margin:28px 0 10px}
+.set{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:18px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff}
+button.del{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+.drop{margin-top:20px;border:2.5px dashed var(--ink);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;display:block;background:repeating-linear-gradient(-45deg,transparent 0 14px,light-dark(#fff6d6,#2a2615) 14px 28px)}
+.drop b{font-size:20px;display:block}
+.drop span{color:var(--mute);font-size:14px}
+.drop input{display:none}
+.bill{background:var(--card);border:1.5px solid var(--ink);border-radius:12px;margin-top:14px;overflow:hidden}
+.bill .top{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1.5px dashed var(--line);font-size:14px}
+.bill .top .st{font-weight:700}
+.bill .body{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px}
+.bill img{width:96px;max-height:170px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.grid .full{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}
+.wait{padding:18px 12px;color:var(--mute)}
+.err{color:var(--bad);font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border-radius:20px;padding:6px 14px;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .n{font-weight:700}.row .m{color:var(--mute);font-size:14px}
+.row .p{font-weight:800;white-space:nowrap;text-align:left}
+.row .bt{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.row .bt button{min-height:38px;padding:4px 12px;font-size:14px}
+.badge{display:inline-block;font-size:12px;padding:0 8px;border-radius:10px;border:1px solid currentColor;margin-inline-start:6px}
+.badge.sent{color:var(--ok)}.badge.error{color:var(--bad)}
+.note{background:light-dark(#eef2ff,#1c2236);border-radius:10px;padding:12px 14px;font-size:15px;margin-top:16px}
+.empty{color:var(--mute);padding:16px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:520px){.bill .body{grid-template-columns:minmax(0,1fr)}.bill img{width:100%;max-height:180px}.set{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.bill{animation:in .25s ease-out}@keyframes in{from{transform:translateY(8px);opacity:0}}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>من كابتور مسنجر إلى طلبية توصيل</h1>
+  <p>حط الكابتور، راجع المعلومات، واحفظ. الطلبيات المحفوظة تتبعث لـ World Express.</p>
+</div></header>
+
+<div class="wrap">
+  <div class="set">
+    <div><label for="pName">المنتوج</label><input id="pName" placeholder="اسم المنتوج"></div>
+    <div><label for="pPrice">السعر (دج)</label><input id="pPrice" type="number" inputmode="numeric" placeholder="0"></div>
+  </div>
+
+  <label class="drop" for="file">
+    <b>+ زيد كابتورات</b>
+    <span>تقدر تختار بزاف صور مرة وحدة</span>
+    <input id="file" type="file" accept="image/*" multiple>
+  </label>
+  <p id="aiMsg" class="err" hidden></p>
+
+  <div id="drafts"></div>
+
+  <h2>الطلبيات</h2>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"><p class="empty">راهي تتحمّل…</p></div>
+  <div class="bar">
+    <button id="csv">تحميل ملف Excel (CSV)</button>
+  </div>
+  <p class="note">الإرسال لـ World Express: بعد ما تحفظ الطلبيات، قول لـ Claude <b>«ابعث الطلبيات الجديدة»</b> ويبعثهم ويحطلك رقم التتبع هنا. ولا حمّل ملف CSV وارفعو في EcoTrack.</p>
+</div>
+
+<script>
+{
+const W=["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة"];
+const ST={new:"جديدة",sent:"مبعوثة",error:"فيها مشكل"};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let db=null,sample=null,orders=[],tab="new",drafts=[],dn=0;
+const wOpts=sel=>'<option value="">— الولاية —</option>'+W.map((w,i)=>`<option value="${i+1}"${+sel===i+1?" selected":""}>${String(i+1).padStart(2,"0")} ${w}</option>`).join("");
+const prod=()=>({name:$("#pName").value.trim(),price:+$("#pPrice").value||0});
+
+// settings
+try{const s=JSON.parse(localStorage.getItem("prod")||"{}");$("#pName").value=s.name||"";$("#pPrice").value=s.price||""}catch(e){}
+const saveProd=()=>{try{localStorage.setItem("prod",JSON.stringify(prod()))}catch(e){};if(db)db.doc("settings/product").set(prod()).catch(()=>{})};
+$("#pName").addEventListener("change",saveProd);$("#pPrice").addEventListener("change",saveProd);
+
+const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع في الجزائر وزبون يطلب منتوجا. استخرج معلومات التوصيل التي كتبها الزبون.
+أرجع JSON فقط بهذه الحقول:
+{"nom_client": "اسم الزبون كما كتبه", "telephone": "رقم الهاتف بصيغة 0XXXXXXXXX (10 أرقام) أو فارغ", "telephone_2": "رقم ثاني إن وجد أو فارغ", "code_wilaya": رقم الولاية من 1 إلى 58 أو null, "commune": "اسم البلدية بالحروف اللاتينية كما تكتب رسميا بالفرنسية (مثل Bab Ezzouar, El Eulma) أو فارغ", "adresse": "العنوان أو الحي إن وجد", "quantite": عدد القطع (1 افتراضيا), "stop_desk": true إذا طلب الاستلام من المكتب/الستوب ديسك وfalse إذا للدار, "remarque": "أي ملاحظة مهمة: مقاس، لون، وقت... أو فارغ"}
+الترقيم الرسمي للولايات (1 أدرار ... 16 الجزائر ... 31 وهران ... 49 تيميمون، 50 برج باجي مختار، 51 أولاد جلال، 52 بني عباس، 53 عين صالح، 54 عين قزام، 55 تقرت، 56 جانت، 57 المغير، 58 المنيعة). إذا ذكر البلدية فقط استنتج ولايتها. لا تخترع معلومة غير موجودة.`;
+
+function blank(img){return{id:"d"+(++dn),img,state:"wait",o:{nom_client:"",telephone:"",telephone_2:"",code_wilaya:"",commune:"",adresse:"",quantite:1,stop_desk:false,remarque:""}}}
+
+$("#file").addEventListener("change",async e=>{
+  const files=[...e.target.files];e.target.value="";
+  if(!files.length)return;
+  if(!sample){$("#aiMsg").hidden=false;$("#aiMsg").textContent="القراءة الآلية ما راهيش متوفرة هنا — عمّر المعلومات بيدك.";}
+  for(const f of files){const d=blank(URL.createObjectURL(f));d.file=f;if(!sample)d.state="edit";drafts.unshift(d)}
+  renderDrafts();
+  if(sample)for(const d of drafts.filter(x=>x.state==="wait"))await readShot(d);
+});
+
+async function readShot(d){
+  try{
+    const v=await sample.json(PROMPT,{images:[d.file],modelTier:"default"});
+    const o=Array.isArray(v)?v[0]:v;
+    if(o&&typeof o==="object")for(const k in d.o)if(o[k]!==undefined&&o[k]!==null)d.o[k]=o[k];
+    d.o.telephone=String(d.o.telephone||"").replace(/\D/g,"").replace(/^213/,"0");
+    d.state="edit";
+  }catch(err){
+    d.state="edit";d.err=err&&err.code==="rate_limited"?"بزاف طلبات، استنى شوية وعاود.":"ما قدرتش نقرا الكابتور — عمّر بيدك.";
+  }
+  renderDrafts();
+}
+
+function renderDrafts(){
+  $("#drafts").innerHTML=drafts.map(d=>{
+    const o=d.o,p=prod();
+    if(d.state==="wait")return`<div class="bill"><div class="top"><span class="st">راني نقرا الكابتور…</span></div><div class="body"><img src="${d.img}" alt=""><div class="wait">يستخرج الاسم، الهاتف والعنوان</div></div></div>`;
+    return`<div class="bill" data-id="${d.id}">
+      <div class="top"><span class="st">طلبية جديدة — راجعها</span><span>${esc(p.name)}</span></div>
+      <div class="body"><img src="${d.img}" alt="الكابتور">
+      <div class="grid">
+        ${d.err?`<p class="err full">${esc(d.err)}</p>`:""}
+        <div class="full"><label>اسم الزبون</label><input data-k="nom_client" value="${esc(o.nom_client)}"></div>
+        <div><label>الهاتف</label><input data-k="telephone" inputmode="tel" value="${esc(o.telephone)}"></div>
+        <div><label>هاتف ثاني</label><input data-k="telephone_2" inputmode="tel" value="${esc(o.telephone_2)}"></div>
+        <div><label>الولاية</label><select data-k="code_wilaya">${wOpts(o.code_wilaya)}</select></div>
+        <div><label>البلدية</label><input data-k="commune" value="${esc(o.commune)}"></div>
+        <div class="full"><label>العنوان</label><input data-k="adresse" value="${esc(o.adresse)}"></div>
+        <div><label>الكمية</label><input data-k="quantite" type="number" min="1" inputmode="numeric" value="${esc(o.quantite||1)}"></div>
+        <div><label>التوصيل</label><select data-k="stop_desk"><option value="0"${o.stop_desk?"":" selected"}>للدار</option><option value="1"${o.stop_desk?" selected":""}>Stop Desk</option></select></div>
+        <div class="full"><label>المبلغ الكلي (دج)</label><input data-k="montant" type="number" inputmode="numeric" value="${esc(o.montant??(p.price*(+o.quantite||1)||""))}"></div>
+        <div class="full"><label>ملاحظة</label><textarea data-k="remarque">${esc(o.remarque)}</textarea></div>
+      </div></div>
+      <div class="acts"><button class="main" data-a="save">حفظ الطلبية</button><button class="del" data-a="drop">حذف</button><span class="err" data-msg></span></div>
+    </div>`}).join("");
+}
+
+$("#drafts").addEventListener("input",e=>{
+  const b=e.target.closest(".bill"),k=e.target.dataset.k;if(!b||!k)return;
+  const d=drafts.find(x=>x.id===b.dataset.id);if(!d)return;
+  d.o[k]=k==="stop_desk"?e.target.value==="1":e.target.value;
+});
+$("#drafts").addEventListener("click",async e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  const b=e.target.closest(".bill"),d=drafts.find(x=>x.id===b.dataset.id);
+  if(a==="drop"){drafts=drafts.filter(x=>x!==d);renderDrafts();return}
+  const o=d.o,msg=b.querySelector("[data-msg]");
+  const tel=String(o.telephone).replace(/\D/g,"");
+  const miss=[!o.nom_client&&"الاسم",!/^0[5-7]\d{8}$|^0\d{8}$/.test(tel)&&"الهاتف",!o.code_wilaya&&"الولاية",!o.commune&&"البلدية"].filter(Boolean);
+  if(miss.length){msg.textContent="ناقص: "+miss.join("، ");return}
+  if(!db){msg.textContent="الحفظ ما راهوش متوفر (لازم تكون مسجل في Claude).";return}
+  const p=prod(),q=+o.quantite||1;
+  const rec={nom_client:o.nom_client.trim(),telephone:tel,telephone_2:String(o.telephone_2||"").replace(/\D/g,""),code_wilaya:+o.code_wilaya,wilaya:W[o.code_wilaya-1],commune:o.commune.trim(),adresse:o.adresse.trim()||o.commune.trim(),produit:p.name,quantite:q,montant:+(o.montant??p.price*q)||0,stop_desk:!!o.stop_desk,remarque:o.remarque.trim(),status:"new",tracking:"",error:"",created:Date.now()};
+  e.target.disabled=true;
+  try{await db.collection("orders").doc("o"+rec.created+Math.random().toString(36).slice(2,6)).set(rec);drafts=drafts.filter(x=>x!==d);renderDrafts()}
+  catch(err){e.target.disabled=false;msg.textContent="ما تحفظتش، عاود."}
+});
+
+function renderList(){
+  const c={new:0,sent:0,error:0};orders.forEach(o=>c[o.status]=(c[o.status]||0)+1);
+  $("#tabs").innerHTML=Object.keys(ST).map(k=>`<button data-t="${k}" aria-pressed="${tab===k}">${ST[k]} (${c[k]||0})</button>`).join("");
+  const rows=orders.filter(o=>o.status===tab).sort((a,b)=>b.created-a.created);
+  $("#list").innerHTML=rows.length?rows.map(o=>`<div class="row">
+    <div><span class="n">${esc(o.nom_client)}</span>${o.status!=="new"?`<span class="badge ${esc(o.status)}">${esc(ST[o.status]||"")}</span>`:""}
+    <div class="m">${esc(o.telephone)} · ${esc(o.wilaya)} · ${esc(o.commune)}${o.stop_desk?" · Stop Desk":""}</div>
+    <div class="m">${esc(o.produit)} × ${esc(o.quantite)}${o.tracking?" · تتبع: "+esc(o.tracking):""}${o.error?` · <span class="err">${esc(o.error)}</span>`:""}</div></div>
+    <div class="p">${esc(Number(o.montant).toLocaleString("fr-DZ"))} دج</div>
+    ${o.status!=="sent"?`<div class="bt"><button class="del" data-x="${esc(o._id)}">حذف</button></div>`:""}
+  </div>`).join(""):`<p class="empty">ما كاين حتى طلبية ${ST[tab]}.</p>`;
+}
+$("#tabs").addEventListener("click",e=>{const t=e.target.dataset.t;if(t){tab=t;renderList()}});
+$("#list").addEventListener("click",async e=>{
+  const id=e.target.dataset.x;if(!id||!db)return;
+  if(e.target.dataset.ok!=="1"){e.target.dataset.ok="1";e.target.textContent="أكّد الحذف";return}
+  e.target.disabled=true;try{await db.collection("orders").doc(id).delete()}catch(err){e.target.disabled=false}
+});
+
+$("#csv").addEventListener("click",async()=>{
+  const rows=orders.filter(o=>o.status===tab);
+  const H=["reference","nom_client","telephone","telephone_2","code_wilaya","wilaya","commune","adresse","produit","quantite","montant","stop_desk","remarque"];
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv="﻿"+[H.join(";"),...rows.map(o=>[o._id,o.nom_client,o.telephone,o.telephone_2,o.code_wilaya,o.wilaya,o.commune,o.adresse,o.produit,o.quantite,o.montant,o.stop_desk?1:0,o.remarque].map(q).join(";"))].join("\n");
+  const dl=await claude.use("downloads");
+  if(!dl){$("#csv").textContent="التحميل ما راهوش متوفر";return}
+  try{await dl.save({filename:"commandes-"+tab+".csv",data:csv})}catch(e){}
+});
+
+(async()=>{
+  const t=setTimeout(()=>{if(!db)$("#list").innerHTML='<p class="empty">ما قدرتش نوصل للحفظ. تأكد أنك مسجل في Claude.</p>'},10000);
+  sample=await claude.use("sample");
+  db=await claude.use("db");
+  if(!db)return;
+  try{const s=await db.doc("settings/product").get();const v=s&&(s.data?s.data():s);if(v&&v.name&&!$("#pName").value){$("#pName").value=v.name;$("#pPrice").value=v.price||""}}catch(e){}
+  db.collection("orders").onSnapshot(snap=>{clearTimeout(t);
+    const docs=snap.docs||snap||[];
+    orders=docs.map(d=>{const v=d.data?d.data():d;return Object.assign({},v,{_id:d.id})});renderList();
+  },()=>{clearTimeout(t);$("#list").innerHTML='<p class="empty err">مشكل في تحميل الطلبيات.</p>'});
+})();
+}
+</script>
+</body>
+</html>

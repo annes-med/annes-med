@@ -129,13 +129,25 @@ const PROMPT=`هذه لقطة شاشة لمحادثة Messenger بين بائع 
 انتبه: في الجزائر يُكتب المبلغ غالبا بالسنتيم: "390 ألف" أو "390000" أو "39 مليون" تعني 3900 دج. أرجع "total" بالدينار دائما (390 ألف = 3900، 390000 = 3900، 7000 دج = 7000).
 الترقيم الرسمي للولايات (1 أدرار ... 16 الجزائر ... 31 وهران ... 49 تيميمون، 50 برج باجي مختار، 51 أولاد جلال، 52 بني عباس، 53 عين صالح، 54 عين قزام، 55 تقرت، 56 جانت، 57 المغير، 58 المنيعة). إذا ذكر البلدية فقط استنتج ولايتها. لا تخترع معلومة غير موجودة.`;
 
+async function fileHash(f){
+  try{const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());return [...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,"0")).join("")}
+  catch(e){return "n"+f.size+"-"+(f.lastModified||0)}}
+const dupOf=tel=>{tel=String(tel||"").replace(/\D/g,"");return tel.length>=9?orders.find(o=>o.telephone===tel):null};
+const day=t=>{const d=new Date(t);return d.getDate()+"/"+(d.getMonth()+1)};
 function blank(img){return{id:"d"+(++dn),img,state:"wait",o:{nom_client:"",telephone:"",telephone_2:"",code_wilaya:"",commune:"",adresse:"",quantite:1,stop_desk:false,remarque:""}}}
 
 $("#file").addEventListener("change",async e=>{
   const files=[...e.target.files];e.target.value="";
   if(!files.length)return;
   if(!sample){$("#aiMsg").hidden=false;$("#aiMsg").textContent="القراءة الآلية ما راهيش متوفرة هنا — عمّر المعلومات بيدك.";}
-  for(const f of files){const d=blank(URL.createObjectURL(f));d.file=f;if(!sample)d.state="edit";drafts.unshift(d)}
+  const skipped=[];
+  for(const f of files){
+    const h=await fileHash(f);
+    const old=orders.find(o=>o.shot===h);
+    if(old||drafts.some(x=>x.h===h)){skipped.push(old?old.nom_client:"نفس الصورة مرتين");continue}
+    const d=blank(URL.createObjectURL(f));d.file=f;d.h=h;if(!sample)d.state="edit";drafts.unshift(d)}
+  if(skipped.length){$("#aiMsg").hidden=false;$("#aiMsg").textContent="⚠️ "+skipped.length+" كابتور تبعث من قبل وما زدتوش ("+skipped.join("، ")+")."}
+  else if(sample)$("#aiMsg").hidden=true;
   renderDrafts();
   if(sample)for(const d of drafts.filter(x=>x.state==="wait"))await readShot(d);
 });
@@ -179,6 +191,7 @@ function renderDrafts(){
       <div class="body"><img src="${d.img}" alt="الكابتور">
       <div class="grid">
         ${d.err?`<p class="err full">${esc(d.err)}</p>`:""}
+        ${dupOf(o.telephone)?`<p class="err full">⚠️ هاد الرقم عندو طلبية من قبل: ${esc(dupOf(o.telephone).nom_client)} (${day(dupOf(o.telephone).created)}). تأكد بلي ماشي نفس الطلبية.</p>`:""}
         <div class="full"><label>اسم الزبون</label><input data-k="nom_client" value="${esc(o.nom_client)}"></div>
         <div><label>الهاتف</label><input data-k="telephone" inputmode="tel" value="${esc(o.telephone)}"></div>
         <div><label>هاتف ثاني</label><input data-k="telephone_2" inputmode="tel" value="${esc(o.telephone_2)}"></div>
@@ -215,8 +228,9 @@ $("#drafts").addEventListener("click",async e=>{
   if(mt<100||mt>80000){msg.textContent="المبلغ غالط ("+mt+" دج) — World Express يقبل حتى 80000 دج.";return}
   if(o.stop_desk&&!hasSD(o.code_wilaya,o.commune)){msg.textContent="ما كانش Stop Desk في هاد البلدية — بدّل للدار.";return}
   if(!db){msg.textContent="الحفظ ما راهوش متوفر (لازم تكون مسجل في Claude).";return}
+  if(dupOf(tel)&&!d.dupOk){d.dupOk=true;msg.textContent="هاد الزبون عندو طلبية من قبل. إذا هي طلبية جديدة، اضغط «حفظ وابعث» مرة أخرى.";return}
   const p=prod(),q=+o.quantite||1;
-  const rec={nom_client:o.nom_client.trim(),telephone:tel,telephone_2:String(o.telephone_2||"").replace(/\D/g,""),code_wilaya:+o.code_wilaya,wilaya:W[o.code_wilaya-1],commune:o.commune.trim(),adresse:o.adresse.trim()||o.commune.trim(),produit:p.name,quantite:q,montant:+(o.montant??autoM(o))||0,stop_desk:!!o.stop_desk,remarque:String(o.remarque||"").trim(),status:"new",tracking:"",error:"",created:Date.now()};
+  const rec={nom_client:o.nom_client.trim(),telephone:tel,telephone_2:String(o.telephone_2||"").replace(/\D/g,""),code_wilaya:+o.code_wilaya,wilaya:W[o.code_wilaya-1],commune:o.commune.trim(),adresse:o.adresse.trim()||o.commune.trim(),produit:p.name,quantite:q,montant:+(o.montant??autoM(o))||0,stop_desk:!!o.stop_desk,remarque:String(o.remarque||"").trim(),status:"new",tracking:"",error:"",shot:d.h||"",created:Date.now()};
   e.target.disabled=true;
   const id="o"+rec.created+Math.random().toString(36).slice(2,6);
   try{await db.collection("orders").doc(id).set(rec);drafts=drafts.filter(x=>x!==d);renderDrafts()}

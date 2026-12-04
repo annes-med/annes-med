@@ -59,6 +59,7 @@ button:disabled{opacity:.5;cursor:default}
 .empty{color:var(--mute);padding:16px 0}
 .chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin:0}.chk input{width:22px;min-height:22px}
 .hint{font-size:13px;color:var(--mute);margin-top:3px}
+.bulk{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1.5px solid var(--line);margin-top:12px}.bulk .m{color:var(--mute);font-size:14px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media(max-width:520px){.bill .body{grid-template-columns:minmax(0,1fr)}.bill img{width:100%;max-height:180px}.set{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.bill{animation:in .25s ease-out}@keyframes in{from{transform:translateY(8px);opacity:0}}}
@@ -193,7 +194,8 @@ const toDA=v=>{if(typeof v==="number")v=String(Math.round(v));let t=String(v??""
   return n};
 const autoM=o=>{const p=prod(),v=p.price*(+o.quantite||1)+p.del;return v||""};
 function renderDrafts(){
-  $("#drafts").innerHTML=drafts.map(d=>{
+  const ready=drafts.filter(x=>x.state==="edit").length,waiting=drafts.some(x=>x.state==="wait");
+  $("#drafts").innerHTML=(ready>=2?`<div class="bulk"><button class="main" data-a="all"${waiting?" disabled":""}>حفظ وابعث الكل (${ready})</button><span class="m">${waiting?"استنى حتى يكمل يقرا الكابتورات…":"راجع الطلبيات قبل ما تبعث"}</span></div>`:"")+drafts.map(d=>{
     const o=d.o,p=prod();
     if(d.state==="wait")return`<div class="bill"><div class="top"><span class="st">راني نقرا الكابتور…</span></div><div class="body"><img src="${d.img}" alt=""><div class="wait">يستخرج الاسم، الهاتف والعنوان</div></div></div>`;
     return`<div class="bill" data-id="${d.id}">
@@ -213,7 +215,7 @@ function renderDrafts(){
         <div class="full"><label>المبلغ اللي يخلصو الزبون (دج)</label><input data-k="montant" type="number" inputmode="numeric" value="${esc(o.montant??autoM(o))}"><div class="hint">${d.fromShot?`<b>المبلغ من الكابتور</b> · `:(d.mEdited?"":`<span class="err">ما لقيتش المجموع في الكابتور — تأكد من المبلغ</span> · `)}${esc(p.price)} × ${esc(o.quantite||1)} + ${esc(p.del)} توصيل${o.code_wilaya?` · World Express ياخذ ${fee(o.code_wilaya,o.stop_desk)} دج`:""}${o.stop_desk&&o.commune&&!hasSD(o.code_wilaya,o.commune)?` · <span class="err">ما كانش Stop Desk في هاد البلدية</span>`:""}</div></div>
         <div class="full"><label>ملاحظة</label><textarea data-k="remarque">${esc(o.remarque)}</textarea></div>
       </div></div>
-      <div class="acts"><button class="main" data-a="save">حفظ وابعث</button><button class="del" data-a="drop">حذف</button><span class="err" data-msg></span></div>
+      <div class="acts"><button class="main" data-a="save">حفظ وابعث</button><button class="del" data-a="drop">حذف</button><span class="err" data-msg>${esc(d.msg||"")}</span></div>
     </div>`}).join("");
 }
 
@@ -226,27 +228,36 @@ $("#drafts").addEventListener("input",e=>{
   if(k==="montant"){d.mEdited=true;d.fromShot=false}
 });
 $("#drafts").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==="quantite"||k==="telephone")renderDrafts()});
-$("#drafts").addEventListener("click",async e=>{
-  const a=e.target.dataset.a;if(!a)return;
-  const b=e.target.closest(".bill"),d=drafts.find(x=>x.id===b.dataset.id);
-  if(a==="drop"){drafts=drafts.filter(x=>x!==d);renderDrafts();return}
-  const o=d.o,msg=b.querySelector("[data-msg]");
+async function saveDraft(d,bulk){
+  const o=d.o;d.msg="";
   const tel=normTel(o.telephone),tel2=normTel(o.telephone_2);
   const miss=[!o.nom_client&&"الاسم",!telOk(tel)&&"رقم هاتف صحيح",!o.code_wilaya&&"الولاية",!o.commune&&"البلدية",!prod().name&&"اسم المنتوج (في الفوق)"].filter(Boolean);
-  if(miss.length){msg.textContent="ناقص: "+miss.join("، ");return}
-  if(tel2&&!telOk(tel2)){msg.textContent="الهاتف الثاني غالط — صلحو ولا امسحو.";return}
+  if(miss.length){d.msg="ناقص: "+miss.join("، ");return false}
+  if(tel2&&!telOk(tel2)){d.msg="الهاتف الثاني غالط — صلحو ولا امسحو.";return false}
   const mt=+(o.montant??autoM(o))||0;
-  if(mt<100||mt>80000){msg.textContent="المبلغ غالط ("+mt+" دج) — World Express يقبل حتى 80000 دج.";return}
-  if(o.stop_desk&&!hasSD(o.code_wilaya,o.commune)){msg.textContent="ما كانش Stop Desk في هاد البلدية — بدّل للدار.";return}
-  if(!db){msg.textContent="الحفظ ما راهوش متوفر (لازم تكون مسجل في Claude).";return}
-  if(dupOf(tel)&&!d.dupOk){d.dupOk=true;msg.textContent="هاد الزبون عندو طلبية من قبل. إذا هي طلبية جديدة، اضغط «حفظ وابعث» مرة أخرى.";return}
+  if(mt<100||mt>80000){d.msg="المبلغ غالط ("+mt+" دج) — World Express يقبل حتى 80000 دج.";return false}
+  if(o.stop_desk&&!hasSD(o.code_wilaya,o.commune)){d.msg="ما كانش Stop Desk في هاد البلدية — بدّل للدار.";return false}
+  if(!db){d.msg="الحفظ ما راهوش متوفر (لازم تكون مسجل في Claude).";return false}
+  if(dupOf(tel)&&!d.dupOk){if(!bulk)d.dupOk=true;d.msg=bulk?"هاد الزبون عندو طلبية من قبل — ما تبعثتش. إذا هي جديدة اضغط «حفظ وابعث» تحتها.":"هاد الزبون عندو طلبية من قبل. إذا هي طلبية جديدة، اضغط «حفظ وابعث» مرة أخرى.";if(bulk)d.dupOk=true;return false}
   const p=prod(),q=+o.quantite||1;
-  const rec={nom_client:o.nom_client.trim(),telephone:tel,telephone_2:tel2,code_wilaya:+o.code_wilaya,wilaya:W[o.code_wilaya-1],commune:o.commune.trim(),adresse:o.adresse.trim()||o.commune.trim(),produit:p.name,quantite:q,montant:+(o.montant??autoM(o))||0,stop_desk:!!o.stop_desk,remarque:String(o.remarque||"").trim(),status:"new",tracking:"",error:"",shot:d.h||"",created:Date.now()};
-  e.target.disabled=true;
+  const rec={nom_client:o.nom_client.trim(),telephone:tel,telephone_2:tel2,code_wilaya:+o.code_wilaya,wilaya:W[o.code_wilaya-1],commune:o.commune.trim(),adresse:o.adresse.trim()||o.commune.trim(),produit:p.name,quantite:q,montant:mt,stop_desk:!!o.stop_desk,remarque:String(o.remarque||"").trim(),status:"new",tracking:"",error:"",shot:d.h||"",created:Date.now()};
   const id="o"+rec.created+Math.random().toString(36).slice(2,6);
-  try{await db.collection("orders").doc(id).set(rec);drafts=drafts.filter(x=>x!==d);renderDrafts()}
-  catch(err){e.target.disabled=false;msg.textContent="ما تحفظتش، عاود.";return}
-  send(id,rec);
+  try{await db.collection("orders").doc(id).set(rec)}catch(err){d.msg="ما تحفظتش، عاود.";return false}
+  orders.push(Object.assign({},rec,{_id:id}));
+  drafts=drafts.filter(x=>x!==d);
+  send(id,rec);return true;
+}
+$("#drafts").addEventListener("click",async e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  if(a==="all"){
+    e.target.disabled=true;let ok=0,bad=0;
+    for(const d of drafts.filter(x=>x.state==="edit")){if(await saveDraft(d,true))ok++;else bad++;renderDrafts()}
+    $("#aiMsg").hidden=false;$("#aiMsg").textContent="تبعثو "+ok+" طلبيات"+(bad?" · "+bad+" بقاو فيهم مشكل، شوفهم تحت":"");
+    renderDrafts();return}
+  const b=e.target.closest(".bill"),d=drafts.find(x=>x.id===b.dataset.id);
+  if(a==="drop"){drafts=drafts.filter(x=>x!==d);renderDrafts();return}
+  e.target.disabled=true;
+  await saveDraft(d,false);renderDrafts();
 });
 
 const sending=new Set();

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دورة الزهراوين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ، مطمئن، بسيط لكبار السن: زر واحد كبير في كل شاشة.
+   IDEA: صفحة من الكتاب بإطاراتها الملونة؛ المنصة تتصرف كدفتر الحفظ.
+   PICTURE: حلقة التقدم 100 يوم + مسار الأيام كإطارات ملونة.
+   COLOUR and TYPE: أبيض ورقي، ذهبي الكتاب، والألوان الأربعة للإطارات؛ Tajawal للواجهة وAmiri للعناوين.
+   LAYOUT: عمود واحد للهاتف، أزرار 56px، شاشة لكل خطوة. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf8f1,#16130e);--card:light-dark(#fff,#221d16);--ink:light-dark(#2a2318,#f3ecdd);--mute:light-dark(#7a6e5c,#b5a990);
+--line:light-dark(#eadfc8,#3a3226);--gold:#b08632;--goldL:light-dark(#eedeaa,#4a3c1c);
+--g1:#b08632;--g2:#4c9654;--g3:#d6823c;--g4:#467db9;--ok:#4c9654}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Tajawal,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1,h2{font-family:Amiri,serif;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:26px}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:0;border-radius:16px;
+ font:700 20px Tajawal,sans-serif;cursor:pointer;background:var(--gold);color:#fff;margin-top:14px;text-decoration:none}
+.btn.ok{background:var(--ok)}.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);font-size:17px;min-height:50px}
+.btn:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--g4);outline-offset:2px}
+.btn:active{transform:scale(.98)}
+input{width:100%;font:500 20px Tajawal,sans-serif;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px;text-align:center;letter-spacing:1px}
+label{font-weight:700;display:block;margin-top:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.icon{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+.ring{position:relative;width:150px;height:150px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;line-height:1}
+.ring small{display:block;font-size:14px;color:var(--mute);font-weight:500;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:6px 12px;border-radius:99px;background:var(--goldL);font-weight:700;font-size:15px}
+.fr{display:inline-flex;align-items:center;gap:6px}.dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+.path{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-top:12px}
+.d{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid var(--line);color:var(--mute);background:var(--card);padding:0;cursor:pointer}
+.d.done{background:var(--ok);border-color:var(--ok);color:#fff}.d.rev{border-style:dashed}
+.d.now{border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 3px var(--goldL)}
+.d.lock{opacity:.45;cursor:default}
+.sec{font-weight:800;margin-top:18px;display:flex;justify-content:space-between}
+.page{width:100%;border-radius:14px;border:1px solid var(--line);display:block;margin-top:12px;cursor:zoom-in;background:#fff}
+.steps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.steps li{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;background:var(--goldL);font-weight:700}
+.steps li span:last-child{font-size:22px}
+.counter{text-align:center}
+.tap{width:190px;height:190px;border-radius:50%;border:0;margin:14px auto 6px;display:grid;place-items:center;font:800 54px Tajawal,sans-serif;color:#fff;cursor:pointer;
+ background:var(--fc,var(--g1));box-shadow:0 10px 0 color-mix(in srgb,var(--fc,var(--g1)) 70%,#000)}
+.tap:active{transform:translateY(6px);box-shadow:0 4px 0 color-mix(in srgb,var(--fc,var(--g1)) 70%,#000)}
+.tap small{display:block;font-size:17px;font-weight:500}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--fc,var(--gold));transition:width .2s}
+.audio{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;border:2px dashed var(--line);margin-top:12px;color:var(--mute)}
+.done-box{text-align:center;padding:26px 10px}.done-box .big{font-size:64px}
+.note{font-size:14px;color:var(--mute);text-align:center;margin-top:16px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;overflow:auto;z-index:9;padding:10px}
+.zoom img{width:200%;max-width:none}.zoom.on{display:block}
+.zoom button{position:fixed;top:12px;left:12px}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:20px;z-index:10}.dlg.on{display:grid}
+.dlg .card{max-width:420px;width:100%}
+.err{color:#c0392b;font-weight:700;min-height:1.6em;margin-top:6px;text-align:center}
+@media(max-width:420px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.hero .chips{justify-content:center}h1{font-size:30px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="mute">جاري التحميل…</p></main>
+<div class="zoom" id="zoom"><button class="icon" aria-label="غلق" id="zclose">✕</button><img id="zimg" alt=""></div>
+<div class="dlg" id="dlg"><div class="card"><h2>نعاودو من الأول؟</h2><p>كامل التقدم تاعك يتمسح وترجع لليوم 1.</p>
+<button class="btn" id="dyes" style="background:#c0392b">إيه، نعاود</button><button class="btn ghost" id="dno">لا، رجوع</button></div></div>
+<script>
+{
+// ---------- البرنامج: 75 يوم حفظ + 25 مراجعة ----------
+const COL=['var(--g1)','var(--g2)','var(--g3)','var(--g4)'];
+const CN=['ذهبي','أخضر','برتقالي','أزرق'];
+const DAYS=[];
+(()=>{const h=[];
+ for(let i=1;i<=48;i++)h.push({surah:'البقرة',page:i+1,f:i==1?[1,2]:[4*i-5,Math.min(4*i-2,189)]});
+ for(let j=1;j<=27;j++)h.push({surah:'آل عمران',page:49+j,f:[4*j-3,4*j]});
+ const pages=[];let r=0;
+ h.forEach((d,k)=>{DAYS.push({type:'hifz',...d});pages.push(d.page);
+  if((k+1)%3==0){r++;const older=pages.slice(0,-3);let old=[];
+   if(older.length){const s=r>1?((r-2)*5)%older.length:0;old=[...new Set(Array.from({length:Math.min(5,older.length)},(_,x)=>older[(s+x)%older.length]))].sort((a,b)=>a-b)}
+   DAYS.push({type:'review',r,recent:pages.slice(-3),old,surah:d.surah})}});
+ DAYS.forEach((d,i)=>d.n=i+1);})();
+const BAQ_END=Math.max(...DAYS.filter(d=>d.surah=='البقرة').map(d=>d.n));
+const MUT=Array.from({length:34},(_,i)=>`img/m-${String(i+3).padStart(2,'0')}.jpg`);
+const STAGES=[['البناء',15],['التثبيت',20],['الترسيخ',15]];
+const CODES=['MR-DEMO-2026'];
+
+// ---------- الحفظ في الجهاز ----------
+const KEY='zahrawayn-v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||{name:'',code:'',done:0,last:'',cnt:{},demo:true};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cur=()=>Math.min(S.done+1,100);
+const open=()=>S.done>=100?false:(S.demo||S.last!==today());
+const app=document.getElementById('app');
+let view='home',viewDay=0;
+
+function ring(n){const c=2*Math.PI*64,p=n/100;
+ return `<div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--line)" stroke-width="12"/>
+ <circle cx="75" cy="75" r="64" fill="none" stroke="var(--ok)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*p} ${c}"/></svg>
+ <b><span>${n}<small>من 100 يوم</small></span></b></div>`}
+
+function frames(d){let o='';for(let i=d.f[0];i<=d.f[1];i++){const k=(i-d.f[0])%4;o+=`<span class="chip fr"><i class="dot" style="background:${COL[k]}"></i>إطار ${i}</span>`}return o}
+
+function dayTitle(d){return d.type=='hifz'?`${d.surah} · الصفحة ${d.page}`:'يوم مراجعة'}
+
+// ---------- الشاشات ----------
+function login(){
+ app.innerHTML=`<div style="text-align:center;margin-top:20px">
+ <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="14" width="80" height="68" rx="10" fill="var(--goldL)" stroke="var(--gold)" stroke-width="3"/>
+ <rect x="16" y="22" width="30" height="24" rx="5" fill="none" stroke="var(--g1)" stroke-width="4"/><rect x="50" y="22" width="30" height="24" rx="5" fill="none" stroke="var(--g2)" stroke-width="4"/>
+ <rect x="16" y="50" width="30" height="24" rx="5" fill="none" stroke="var(--g3)" stroke-width="4"/><rect x="50" y="50" width="30" height="24" rx="5" fill="none" stroke="var(--g4)" stroke-width="4"/></svg>
+ <h1 style="margin-top:10px">دورة الزهراوين</h1>
+ <p class="mute" style="margin:6px 0 0">حفظ سورتي البقرة وآل عمران في 100 يوم<br>برواية ورش · بطريقة الإطارات الملونة</p></div>
+ <form class="card" id="f">
+ <label for="nm">واش اسمك؟</label><input id="nm" autocomplete="given-name" value="${esc(S.name)}" placeholder="مثلاً: أحمد" style="letter-spacing:0">
+ <label for="cd">كود الاشتراك</label><input id="cd" autocomplete="off" placeholder="MR-XXXX-XXXX" dir="ltr">
+ <div class="err" id="er"></div>
+ <button class="btn" type="submit">ادخل وابدا ←</button>
+ <p class="note">للتجربة استعمل الكود: <b dir="ltr">MR-DEMO-2026</b></p></form>`;
+ document.getElementById('f').onsubmit=e=>{e.preventDefault();
+  const nm=document.getElementById('nm').value.trim(),cd=document.getElementById('cd').value.trim().toUpperCase().replace(/\s/g,'');
+  const er=document.getElementById('er');
+  if(!nm){er.textContent='اكتب اسمك من فضلك';return}
+  if(!CODES.includes(cd)){er.textContent='الكود ماشي صحيح، تأكد منو';return}
+  S.name=nm;S.code=cd;save();go('home')}}
+
+function home(){
+ const n=cur(),d=DAYS[n-1],fin=S.done>=100;
+ let todayCard;
+ if(fin)todayCard=`<div class="done-box"><div class="big">🎉</div><h2>كمّلت البقرة وآل عمران!</h2><p class="mute">بارك الله فيك، 100 يوم كاملين.</p></div>`;
+ else if(!open())todayCard=`<h2>بارك الله فيك 🌿</h2><p>كمّلت ورد اليوم. <b>اليوم ${n}</b> يتفتحلك غدوة إن شاء الله.</p><p class="mute">اليوم راجع واش حفظت، ولو مرة وحدة.</p>`;
+ else todayCard=`<p class="mute" style="margin:0">وردك تاع اليوم</p><h2>اليوم ${n}: ${dayTitle(d)}</h2>
+  <div class="chips">${d.type=='hifz'?frames(d):`<span class="chip">مراجعة الصفحات ${d.recent.join('، ')}</span>`}</div>
+  <button class="btn" data-go="day" data-n="${n}">📖 ابدا وردي</button>`;
+ let path='';
+ const sec=(title,from,to)=>{let g='';for(let i=from;i<=to;i++){const x=DAYS[i-1];
+  const cls=i<=S.done?'done':i==n&&!fin?'now':'lock';
+  g+=`<button class="d ${cls} ${x.type=='review'?'rev':''}" ${cls=='lock'?'disabled':''} data-go="day" data-n="${i}" aria-label="اليوم ${i}">${i<=S.done?'✓':i}</button>`}
+  const dn=Math.max(0,Math.min(S.done,to)-from+1);
+  return `<div class="sec"><span>${title}</span><span class="mute">${dn}/${to-from+1}</span></div><div class="path">${g}</div>`};
+ path=sec('سورة البقرة',1,BAQ_END)+sec('سورة آل عمران',BAQ_END+1,100);
+ app.innerHTML=`<div class="top"><div><p class="mute" style="margin:0">السلام عليكم</p><h1>${esc(S.name)}</h1></div>
+  <button class="icon" data-go="settings" aria-label="الإعدادات">⚙️</button></div>
+ <div class="card hero">${ring(S.done)}<div><b style="font-size:20px">${fin?'ما شاء الله!':S.done<BAQ_END?'نحفظو سورة البقرة':'نحفظو سورة آل عمران'}</b>
+  <p class="mute" style="margin:4px 0 0">${fin?'كمّلت البرنامج كامل.':`باقيلك ${100-S.done} يوم`}</p>
+  <div class="chips"><span class="chip">✅ ${S.done} يوم</span></div></div></div>
+ <div class="card">${todayCard}</div>
+ <div class="card"><b>مسار الـ 100 يوم</b><p class="mute" style="margin:2px 0 0;font-size:14px">المربعات بالخط المقطّع هوما أيام المراجعة</p>${path}</div>`}
+
+function day(n){
+ const d=DAYS[n-1],isCur=n==cur()&&open(),past=n<=S.done;
+ let body=`<div class="top"><button class="icon" data-go="home" aria-label="رجوع">→</button><span class="chip">اليوم ${n} من 100</span></div>
+ <h1 style="margin-top:14px">${dayTitle(d)}</h1>`;
+ if(d.type=='hifz'){
+  body+=`<div class="chips">${frames(d)}</div>
+  <img class="page" src="img/demo_page.jpg" alt="صفحة ${d.page} من الكتاب" data-zoom>
+  <p class="note" style="margin-top:6px">صورة مثال من الكتاب · اضغط عليها باش تكبّرها</p>
+  <div class="audio">🎧 <span>التلاوة بورش تاع الصفحة ${d.page} تتزاد هنا</span></div>
+  <div class="card"><b>كيفاش تحفظ كل إطار؟</b><ul class="steps">
+   ${STAGES.map(s=>`<li><span>${s[0]}</span><span>${s[1]} مرة</span></li>`).join('')}</ul>
+   <p class="mute" style="margin:10px 0 0">ومن بعد اربط الإطار باللي قبلو (الجزء الملوّن).</p>
+   ${isCur?`<button class="btn ghost" data-go="counter" data-n="${n}">🔢 عدّاد التكرار (اختياري)</button>`:''}</div>`;
+ }else{
+  const m=MUT[(d.r-1)%MUT.length];
+  body+=`<div class="card"><ul class="steps">
+   <li><span>راجع الصفحات الجديدة: ${d.recent.join('، ')}</span><span>3×</span></li>
+   ${d.old.length?`<li><span>راجع القديم: ${d.old.join('، ')}</span><span>1×</span></li>`:''}</ul>
+   <p class="mute" style="margin:10px 0 0">اقرأ من حفظك، ومن بعد صحّح من الكتاب.</p></div>
+  <div class="card"><b>📌 ورقة المتشابهات</b><p class="mute" style="margin:2px 0 0">ركّز على الكلمات الملوّنة، هوما اللي يتلخبطو.</p>
+   <img class="page" src="${m}" alt="متشابهات البقرة وآل عمران" data-zoom></div>`;
+ }
+ if(isCur)body+=`<button class="btn ok" data-act="done" data-n="${n}">✅ ${d.type=='hifz'?'كمّلت اليوم':'كمّلت المراجعة'}</button>`;
+ else if(past)body+=`<p class="note">✓ هذا اليوم كمّلتو</p>`;
+ app.innerHTML=body}
+
+function counter(n){
+ const d=DAYS[n-1],nf=d.f[1]-d.f[0]+1;
+ const c=S.cnt[n]||(S.cnt[n]={fi:0,st:0,c:0});
+ if(c.fi>=nf){app.innerHTML=`<div class="done-box"><div class="big">🎉</div><h2>كمّلت تكرار كامل الإطارات!</h2>
+  <p class="mute">اقرأ الصفحة كاملة مرة من حفظك.</p></div><button class="btn ok" data-act="done" data-n="${n}">✅ كمّلت اليوم</button>
+  <button class="btn ghost" data-go="day" data-n="${n}">رجوع للصفحة</button>`;return}
+ const fr=d.f[0]+c.fi,k=c.fi%4,[nm,goal]=STAGES[c.st];
+ app.innerHTML=`<div class="top"><button class="icon" data-go="day" data-n="${n}" aria-label="رجوع">→</button><span class="chip">الإطار ${c.fi+1} من ${nf}</span></div>
+ <div class="counter" style="--fc:${COL[k]}"><h1 style="margin-top:14px"><span class="fr"><i class="dot" style="background:${COL[k]};width:22px;height:22px"></i> الإطار ${fr}</span></h1>
+ <div class="chips" style="justify-content:center">${STAGES.map((s,i)=>`<span class="chip" style="${i==c.st?'background:'+COL[k]+';color:#fff':i<c.st?'opacity:.55':''}">${i<c.st?'✓ ':''}${s[0]}</span>`).join('')}</div>
+ <button class="tap" data-act="tap" data-n="${n}" aria-label="زيد مرة"><span>${c.c}<small>من ${goal}</small></span></button>
+ <p style="font-weight:700;margin:6px 0 0">${nm}: اقرأ واضغط على الدائرة كل مرة</p>
+ <div class="bar"><i style="width:${c.c/goal*100}%"></i></div>
+ <div style="display:flex;gap:10px"><button class="btn ghost" data-act="skip" data-n="${n}">⏭ المرحلة الجاية</button><button class="btn ghost" data-act="undo" data-n="${n}">↩️ نقّص وحدة</button></div></div>`}
+
+function settings(){
+ app.innerHTML=`<div class="top"><button class="icon" data-go="home" aria-label="رجوع">→</button><h2>الإعدادات</h2><span></span></div>
+ <div class="card"><b>وضع التجربة</b><p class="mute" style="margin:4px 0 0">كي يكون مفعّل، اليوم الجاي يتفتح مباشرة بلا ما تستنى غدوة (باش تجرب المنصة).</p>
+ <button class="btn ${S.demo?'ok':'ghost'}" data-act="demo">${S.demo?'✓ مفعّل':'غير مفعّل'}</button></div>
+ <div class="card"><b>الحساب</b><p class="mute" style="margin:4px 0 0">${esc(S.name)} · <span dir="ltr">${esc(S.code)}</span><br>التقدم محفوظ في هذا الجهاز.</p>
+ <button class="btn ghost" data-act="reset">🔄 نعاود من الأول</button>
+ <button class="btn ghost" data-act="logout">خروج</button></div>`}
+
+function celebrate(n){
+ const msg=n==100?['🎉','مبروك! كمّلت البقرة وآل عمران','100 يوم كاملين، اللهم اجعل القرآن ربيع قلوبنا.']
+  :n==BAQ_END?['🌟','ما شاء الله! كمّلت سورة البقرة','«اقرؤوا الزهراوين: البقرة وآل عمران». نبداو آل عمران إن شاء الله.']
+  :['🌿','بارك الله فيك',`كمّلت اليوم ${n}. ${S.demo?'اليوم الجاي واجد.':'اليوم الجاي يتفتحلك غدوة إن شاء الله.'}`];
+ app.innerHTML=`<div class="done-box"><div class="big">${msg[0]}</div><h1>${msg[1]}</h1><p class="mute">${msg[2]}</p>
+ <div style="display:grid;place-items:center;margin-top:10px">${ring(S.done)}</div></div>
+ ${n<100&&S.demo?`<button class="btn" data-go="day" data-n="${n+1}">▶️ ابدا اليوم ${n+1}</button>`:''}
+ <button class="btn ghost" data-go="home">الرئيسية</button>`}
+
+function go(v,n){view=v;viewDay=n||0;
+ if(!S.code)return login();
+ ({home,day:()=>day(n),counter:()=>counter(n),settings})[v]();scrollTo(0,0)}
+
+// ---------- الأحداث ----------
+app.addEventListener('click',e=>{
+ const z=e.target.closest('[data-zoom]');if(z){zimg.src=z.src;zoom.classList.add('on');return}
+ const g=e.target.closest('[data-go]');if(g&&!g.disabled){go(g.dataset.go,+g.dataset.n);return}
+ const a=e.target.closest('[data-act]');if(!a)return;const n=+a.dataset.n,act=a.dataset.act;
+ if(act=='done'&&n==cur()&&open()){S.done=n;S.last=today();delete S.cnt[n];save();celebrate(n)}
+ else if(act=='tap'||act=='skip'||act=='undo'){const c=S.cnt[n];
+  if(act=='tap')c.c++;else if(act=='undo')c.c=Math.max(0,c.c-1);else c.c=STAGES[c.st][1];
+  if(c.c>=STAGES[c.st][1]){c.c=0;c.st++;if(c.st==3){c.st=0;c.fi++}}
+  save();counter(n);if(act=='tap'&&navigator.vibrate)try{navigator.vibrate(15)}catch(_){}}
+ else if(act=='demo'){S.demo=!S.demo;save();settings()}
+ else if(act=='reset')dlg.classList.add('on');
+ else if(act=='logout'){S.code='';save();login()}});
+const zoom=document.getElementById('zoom'),zimg=document.getElementById('zimg'),dlg=document.getElementById('dlg');
+document.getElementById('zclose').onclick=()=>zoom.classList.remove('on');
+zoom.onclick=e=>{if(e.target===zoom)zoom.classList.remove('on')};
+document.getElementById('dno').onclick=()=>dlg.classList.remove('on');
+document.getElementById('dyes').onclick=()=>{S.done=0;S.last='';S.cnt={};save();dlg.classList.remove('on');go('home')};
+go('home');
+}
+</script>
+</body>
+</html>

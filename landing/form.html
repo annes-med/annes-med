@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كتاب تحفيظ القرآن</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ، محترم، واضح — طلب في دقيقة
+   IDEA: غلاف مصحف: أحمر عنابي وزخرفة ذهبية
+   PICTURE: كتاب مرسوم بزخرفة هندسية فوق الاستمارة
+   COLOUR and TYPE: عنابي #6b1626، ذهبي #c79a3b، أبيض؛ Amiri للعنوان، Cairo للنص
+   LAYOUT: عمود واحد للهاتف: صورة، سعر، استمارة، زر */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f3,#16090c);--card:light-dark(#fff,#221115);--ink:light-dark(#21140f,#f4ebe2);--mut:light-dark(#6d5f57,#bfaea3);--red:#6b1626;--gold:#c79a3b;--line:light-dark(#e6ddd2,#3b2228);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip}
+.hero{background:radial-gradient(120% 90% at 50% 0%,#8a2033,var(--red) 55%,#4a0e1a);color:#fbf3e6;padding:22px 16px 70px;text-align:center}
+.hero h1{font:700 clamp(32px,8vw,46px)/1.1 Amiri,serif;margin:6px 0 4px;text-wrap:balance}
+.hero p{margin:0;color:#f0d9b5}
+.book{width:min(260px,64vw);height:auto;display:block;margin:14px auto 0;filter:drop-shadow(0 18px 22px rgba(0,0,0,.35))}
+.price{display:inline-flex;gap:10px;align-items:baseline;background:#fbf3e6;color:var(--red);border-radius:999px;padding:6px 18px;margin-top:14px;font-weight:800;white-space:nowrap}
+.price b{font-size:28px}.price span{font-size:14px;color:#7a5a3a;font-weight:600}
+main{max-width:520px;margin:-48px auto 0;padding:0 14px 40px}
+form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 18px;box-shadow:0 10px 30px rgba(60,10,20,.12)}
+h2{font-size:21px;margin:0 0 14px;text-align:center}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
+input,select{width:100%;font:inherit;font-size:16px;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus{outline:3px solid color-mix(in srgb,var(--gold) 55%,transparent);border-color:var(--gold)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-size:15px;text-align:center;padding:4px 6px}
+.seg input{width:auto;min-height:0;accent-color:var(--red)}
+.seg label:has(input:checked){border-color:var(--red);background:color-mix(in srgb,var(--red) 9%,transparent)}
+.seg label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:24px;cursor:pointer}
+.qty output{font-size:22px;font-weight:800;min-width:2ch;text-align:center}
+.sum{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
+.sum div{display:flex;justify-content:space-between;color:var(--mut);white-space:nowrap}
+.sum .tot{color:var(--ink);font-weight:800;font-size:20px;margin-top:4px}
+.go{width:100%;margin-top:16px;min-height:56px;border:0;border-radius:14px;background:var(--red);color:#fff;font:800 19px Cairo,sans-serif;cursor:pointer;box-shadow:0 4px 0 #3f0b15}
+.go:disabled{opacity:.6;cursor:wait}
+.go:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.msg{color:var(--err);font-size:14px;min-height:1.2em;margin-top:8px;text-align:center}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;text-align:center;font-size:13px;color:var(--mut)}
+.trust svg{width:26px;height:26px;display:block;margin:0 auto 3px;color:var(--gold)}
+.done{display:none;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 18px}
+.done svg{width:70px;height:70px;color:var(--gold)}
+.done h2{font:700 32px/1.2 Amiri,serif;color:var(--red);margin:8px 0}
+:root[data-theme=dark] .done h2{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .done h2{color:var(--gold)}}
+.sent form{display:none}.sent .done{display:block}
+@media(prefers-reduced-motion:no-preference){.book{animation:rise .7s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(14px) rotate(-2deg)}}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>كتاب تحفيظ القرآن</h1>
+  <p>برواية ورش أو حفص — اختار الرواية اللي تحب</p>
+  <svg class="book" viewBox="0 0 260 300" role="img" aria-label="كتاب تحفيظ">
+    <defs>
+      <linearGradient id="cv" x1="0" x2="1"><stop offset="0" stop-color="#4a0e1a"/><stop offset=".12" stop-color="#7d1c2f"/><stop offset="1" stop-color="#5c1221"/></linearGradient>
+      <linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d58c"/><stop offset=".5" stop-color="#c79a3b"/><stop offset="1" stop-color="#8f6a22"/></linearGradient>
+      <g id="st"><path d="M0-20 5.9-8.1 19-6.2 9.5 3.1 11.8 16.2 0 10 -11.8 16.2 -9.5 3.1 -19-6.2 -5.9-8.1Z"/></g>
+    </defs>
+    <path d="M34 22h196v262H34z" fill="#efe4cf"/><path d="M38 26h196v262H38z" fill="#e2d3b6"/>
+    <rect x="24" y="12" width="200" height="270" rx="8" fill="url(#cv)"/>
+    <rect x="24" y="12" width="22" height="270" rx="6" fill="#3d0a15" opacity=".6"/>
+    <rect x="58" y="30" width="148" height="234" rx="6" fill="none" stroke="url(#gd)" stroke-width="3"/>
+    <rect x="66" y="38" width="132" height="218" rx="4" fill="none" stroke="url(#gd)" stroke-width="1.2"/>
+    <g fill="url(#gd)">
+      <g transform="translate(132 147)"><circle r="46" fill="none" stroke="url(#gd)" stroke-width="2.5"/><circle r="38" fill="none" stroke="url(#gd)" stroke-width="1"/>
+        <g transform="scale(1.6)"><use href="#st"/></g><g transform="rotate(36) scale(1.6)" opacity=".55"><use href="#st"/></g></g>
+      <use href="#st" transform="translate(82 54) scale(.45)"/><use href="#st" transform="translate(182 54) scale(.45)"/>
+      <use href="#st" transform="translate(82 240) scale(.45)"/><use href="#st" transform="translate(182 240) scale(.45)"/>
+    </g>
+    <path d="M24 20c6-6 14-8 22-8" stroke="#fff" stroke-opacity=".25" stroke-width="2" fill="none"/>
+  </svg>
+  <div class="price"><b>3500 دج</b><span>+ 400 دج التوصيل</span></div>
+</header>
+
+<main id="app">
+<form id="f" novalidate>
+  <h2>اطلب دروك — الدفع عند الاستلام</h2>
+  <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+
+  <label for="name">الاسم واللقب</label>
+  <input id="name" name="name" autocomplete="name" required>
+
+  <label for="tel">رقم الهاتف</label>
+  <input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 XX XX XX XX" dir="ltr" style="text-align:right" required>
+
+  <label for="wilaya">الولاية</label>
+  <select id="wilaya" name="wilaya" required><option value="">— اختار الولاية —</option></select>
+
+  <label for="commune">البلدية</label>
+  <select id="commune" name="commune" required disabled><option value="">— اختار الولاية أولاً —</option></select>
+
+  <label>التوصيل</label>
+  <div class="seg">
+    <label><input type="radio" name="desk" value="0" checked> للدار</label>
+    <label><input type="radio" name="desk" value="1" id="deskOpt"> للمكتب</label>
+  </div>
+  <div class="hint" id="deskHint"></div>
+
+  <div id="adrBox">
+    <label for="adresse">العنوان (الحي، الشارع)</label>
+    <input id="adresse" name="adresse" autocomplete="street-address">
+  </div>
+
+  <label>الرواية</label>
+  <div class="seg">
+    <label><input type="radio" name="edition" value="ورش" checked> ورش</label>
+    <label><input type="radio" name="edition" value="حفص"> حفص</label>
+  </div>
+
+  <label>الكمية</label>
+  <div class="qty"><button type="button" id="minus" aria-label="نقص">−</button><output id="qty">1</output><button type="button" id="plus" aria-label="زيد">+</button></div>
+
+  <div class="sum">
+    <div><span>الكتاب</span><span id="sProd"></span></div>
+    <div><span>التوصيل</span><span id="sShip"></span></div>
+    <div class="tot"><span>المجموع</span><span id="sTot"></span></div>
+  </div>
+
+  <button class="go" id="go" type="submit">اطلب دروك</button>
+  <div class="msg" id="msg" role="alert"></div>
+
+  <div class="trust">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>الدفع عند الاستلام</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>توصيل لـ 58 ولاية</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16l-7-4-7 4z"/></svg>ورش أو حفص</div>
+  </div>
+</form>
+
+<div class="done" id="done">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+  <h2>بارك الله فيك</h2>
+  <p>باقي خطوة وحدة: انسخ الطلبية وابعثها لنا في مسنجر 👇</p>
+  <pre id="sumTxt" style="white-space:pre-wrap;text-align:start;background:var(--bg);border:1px dashed var(--gold);border-radius:12px;padding:12px;font:15px/1.7 Cairo,sans-serif;margin:0"></pre>
+  <button class="go" id="copy" type="button">انسخ الطلبية</button>
+  <p class="hint">من بعد ارجع لمسنجر ولصقها في المحادثة.</p>
+  <p id="dTot" style="font-weight:800"></p>
+</div>
+</main>
+
+<script>
+{
+const CFG={"product":"كتاب تحفيظ","price":3500,"shipHome":400,"shipDesk":400,"maxQty":10};
+const COM={"1":[["Adrar",1],["Akabli",0],["Aoulef",0],["Bouda",0],["Fenoughil",0],["In Zghmir",0],["Ouled Ahmed Timmi",0],["Reggane",0],["Sali",0],["Sebaa",0],["Tamantit",0],["Tamest",0],["Timekten",0],["Tit",0],["Tsabit",0],["Zaouiet Kounta",0]],"2":[["Abou El Hassan",0],["Ain Merane",0],["Benairia",0],["Beni Bouattab",0],["Beni Haoua",0],["Beni Rached",0],["Boukadir",1],["Bouzeghaia",0],["Breira",0],["Chettia",1],["Chlef",1],["Dahra",0],["El Hadjadj",0],["El Karimia",0],["El Marsa",0],["Harchoun",0],["Herenfa",0],["Labiod Medjadja",0],["Moussadek",0],["Oued Fodda",0],["Oued Goussine",0],["Oued Sly",0],["Ouled Abbes",0],["Ouled Ben Abdelkader",0],["Ouled Fares",0],["Oum Drou",0],["Sendjas",0],["Sidi Abderrahmane",0],["Sidi Akkacha",0],["Sobha",0],["Tadjena",0],["Talassa",0],["Taougrite",0],["Tenes",1],["Zeboudja",0]],"3":[["Aflou",0],["Ain Madhi",0],["Ain Sidi Ali",0],["Beidha",0],["Benacer Benchohra",0],["Brida",0],["El Assafia",0],["El Ghicha",0],["El Haouaita",0],["Gueltat Sidi Saad",0],["Hadj Mechri",0],["Hassi Delaa",0],["Hassi R'mel",0],["Kheneg",0],["Ksar El Hirane",0],["Laghouat",1],["Oued M'zi",0],["Oued Morra",0],["Sebgag",0],["Sidi Bouzid",0],["Sidi Makhlouf",0],["Tadjemout",0],["Tadjrouna",0],["Taouiala",0]],"4":[["Ain Babouche",0],["Ain Beida",1],["Ain Diss",0],["Ain Fekroune",1],["Ain Kercha",0],["Ain M'lila",1],["Ain Zitoun",0],["Behir Chergui",0],["Berriche",0],["Bir Chouhada",0],["Dhala",0],["El Amiria",0],["El Belala",0],["El Djazia",0],["El Fedjoudj Boughrara Sa",0],["El Harmilia",0],["Fkirina",0],["Hanchir Toumghani",0],["Ksar Sbahi",0],["Meskiana",0],["Oued Nini",0],["Ouled Gacem",0],["Ouled Hamla",0],["Ouled Zouai",0],["Oum El Bouaghi",1],["Rahia",0],["Sigus",0],["Souk Naamane",0],["Zorg",0]],"5":[["Ain Djasser",0],["Ain Touta",0],["Ain Yagout",0],["Arris",0],["Azil Abedelkader",0],["Barika",1],["Batna",1],["Beni Foudhala El Hakania",0],["Bitam",0],["Boulhilat",0],["Boumagueur",0],["Boumia",0],["Bouzina",0],["Chemora",0],["Chir",0],["Djerma",0],["Djezzar",0],["El Hassi",0],["El Madher",0],["Fesdis",0],["Foum Toub",0],["Ghassira",0],["Gosbat",0],["Guigba",0],["Hidoussa",0],["Ichmoul",0],["Inoughissen",0],["Kimmel",0],["Ksar Bellezma",0],["Larbaa",0],["Lazrou",0],["Lemsane",0],["M Doukal",0],["Maafa",0],["Menaa",0],["Merouana",0],["N Gaous",0],["Oued Chaaba",0],["Oued El Ma",0],["Oued Taga",0],["Ouled Ammar",0],["Ouled Aouf",0],["Ouled Fadel",0],["Ouled Sellem",0],["Ouled Si Slimane",0],["Ouyoun El Assafir",0],["Rahbat",0],["Ras El Aioun",0],["Sefiane",0],["Seggana",0],["Seriana",0],["T Kout",0],["Talkhamt",0],["Taxlent",0],["Tazoult",0],["Teniet El Abed",0],["Tighanimine",0],["Tigharghar",0],["Tilatou",0],["Timgad",0],["Zanet El Beida",0]],"6":[["Adekar",0],["Ait R'zine",0],["Ait Smail",0],["Akbou",1],["Akfadou",0],["Amalou",0],["Amizour",0],["Aokas",0],["Barbacha",0],["Bejaia",1],["Beni Dejllil",0],["Beni K'sila",0],["Beni Mallikeche",0],["Benimaouche",0],["Boudjellil",0],["Bouhamza",0],["Boukhelifa",0],["Chellata",0],["Chemini",0],["Darghina",0],["Dra El Caid",0],["El Kseur",0],["Fenaia Il Maten",0],["Feraoun",0],["Ighil Ali",0],["Ighram",0],["Kendira",0],["Kherrata",0],["Leflaye",0],["M'cisna",0],["Melbou",0],["Oued Ghir",0],["Ouzellaguene",0],["Seddouk",0],["Sidi Aich",0],["Sidi Ayad",0],["Smaoun",0],["Souk El Tenine",0],["Souk Oufella",0],["Tala Hamza",0],["Tamokra",0],["Tamridjet",0],["Taourit Ighil",0],["Taskriout",0],["Tazmalt",0],["Tibane",0],["Tichy",0],["Tifra",0],["Timezrit",0],["Tinebdar",0],["Tizi N'berber",0],["Toudja",0]],"7":[["Ain Naga",0],["Ain Zaatout",0],["Biskra",1],["Bordj Ben Azzouz",0],["Bouchagroun",0],["Branis",0],["Chetma",0],["Djemorah",0],["El Feidh",0],["El Ghrous",0],["El Hadjab",0],["El Haouch",0],["El Kantara",0],["El Outaya",0],["Foughala",0],["Khenguet Sidi Nadji",0],["Lichana",0],["Lioua",0],["M'chouneche",0],["M'lili",0],["Mekhadma",0],["Meziraa",0],["Oumache",0],["Ourlal",0],["Sidi Okba",0],["Tolga",0],["Zeribet El Oued",1]],"8":[["Abadla",0],["Bechar",1],["Beni Ounif",0],["Boukais",0],["Erg Ferradj",0],["Kenadsa",0],["Lahmar",0],["Mechraa H.boumediene",0],["Meridja",0],["Mogheul",0],["Taghit",0]],"9":[["Ain Romana",0],["Beni Mered",0],["Beni Tamou",0],["Benkhelil",0],["Blida",1],["Bouarfa",0],["Boufarik",0],["Bougara",0],["Bouinan",0],["Chebli",0],["Chiffa",0],["Chrea",0],["Djebabra",0],["El Affroun",0],["Guerrouaou",0],["Hammam Melouane",0],["Larbaa",0],["Meftah",0],["Mouzaia",0],["Oued Djer",0],["Oued El Alleug",0],["Ouled Slama",0],["Ouled Yaich",0],["Souhane",0],["Souma",0]],"10":[["Aghbalou",0],["Ahl El Ksar",0],["Ain Bessem",0],["Ain El Hadjar",0],["Ain Laloui",0],["Ain Turk",0],["Ait Laaziz",0],["Aomar",0],["Bechloul",0],["Bir Ghbalou",0],["Bordj Okhriss",0],["Bouderbala",0],["Bouira",1],["Boukram",0],["Chorfa",0],["Dechmia",0],["Dirah",0],["Djebahia",0],["El Adjiba",0],["El Asnam",0],["El Hachimia",0],["El Hakimia",0],["El Khabouzia",0],["El Mokrani",0],["Guerrouma",0],["Hadjera Zerga",0],["Haizer",0],["Hanif",0],["Kadiria",0],["Lakhdaria",0],["M Chedallah",0],["Maala",0],["Mamora",0],["Mezdour",0],["Oued El Berdi",0],["Ouled Rached",0],["Raouraoua",0],["Ridane",0],["Saharidj",0],["Souk El Khemis",0],["Sour El Ghozlane",0],["Taghzout",0],["Taguedite",0],["Taourirt",0],["Z'barbar",0]],"11":[["Abalessa",0],["Ain Amguel",0],["Tamanrasset",1],["Tazrouk",0]],"12":[["Ain Zerga",0],["Bedjene",0],["Bekkaria",0],["Bir Dheheb",0],["Bir El Ater",0],["Bir Mokkadem",0],["Boukhadra",0],["Boulhaf Dyr",0],["Cheria",0],["El Aouinet",0],["El Houidjbet",0],["El Kouif",0],["El Malabiod",0],["El Meridj",0],["El Mezeraa",0],["El Ogla",0],["El Ogla El Malha",0],["Ferkane",0],["Guorriguer",0],["Hammamet",0],["Morssot",0],["Negrine",0],["Ouenza",0],["Oum Ali",0],["Saf Saf El Ouesra",0],["Stah Guentis",0],["Tebessa",1],["Telidjen",0]],"13":[["Ain Fettah",0],["Ain Fezza",0],["Ain Ghoraba",0],["Ain Kebira",0],["Ain Nehala",0],["Ain Tallout",0],["Ain Youcef",0],["Amieur",0],["Azails",0],["Bab El Assa",0],["Beni Bahdel",0],["Beni Boussaid",0],["Beni Khaled",0],["Beni Mester",0],["Beni Ouarsous",0],["Beni Smiel",0],["Beni Snous",0],["Bensekrane",0],["Bouhlou",0],["Bouihi",0],["Chetouane",0],["Dar Yaghmouracene",0],["Djebala",0],["El Aricha",0],["El Fehoul",0],["El Gor",0],["Fellaoucene",0],["Ghazaouet",1],["Hammam Boughrara",0],["Hennaya",0],["Honaine",0],["Maghnia",1],["Mansourah",0],["Marsa Ben M'hidi",0],["Msirda Fouaga",0],["Nedroma",0],["Oued Chouly",0],["Ouled Mimoun",0],["Ouled Riyah",0],["Remchi",0],["Sabra",0],["Sebbaa Chioukh",0],["Sebdou",0],["Sidi Abdelli",0],["Sidi Djilali",0],["Sidi Medjahed",0],["Souahlia",0],["Souani",0],["Souk Tleta",0],["Terny Beni Hediel",0],["Tianet",0],["Tlemcen",1],["Zenata",0]],"14":[["Ain Bouchekif",0],["Ain Deheb",0],["Ain El Hadid",0],["Ain Kermes",0],["Ain Zarit",0],["Bougara",0],["Chehaima",0],["Dahmouni",0],["Djebilet Rosfa",0],["Djillali Ben Amar",0],["Faidja",0],["Frenda",0],["Guertoufa",0],["Hamadia",0],["Ksar Chellala",0],["Madna",0],["Mahdia",0],["Mechraa Safa",0],["Medrissa",0],["Medroussa",0],["Meghila",0],["Mellakou",0],["Nadorah",0],["Naima",0],["Oued Lilli",0],["Rahouia",0],["Rechaiga",0],["Sebaine",0],["Sebt",0],["Serghine",0],["Si Abdelghani",0],["Sidi Abderrahmane",0],["Sidi Ali Mellal",0],["Sidi Bakhti",0],["Sidi Hosni",0],["Sougueur",0],["Tagdemt",0],["Takhemaret",0],["Tiaret",1],["Tidda",0],["Tousnina",0],["Zmalet El Emir Abdelkade",0]],"15":[["Abi Youcef",0],["Aghribs",0],["Agouni Gueghrane",0],["Ain El Hammam",0],["Ain Zaouia",0],["Ait Aggouacha",0],["Ait Bouaddou",0],["Ait Boumehdi",0],["Ait Chafaa",0],["Ait Khellili",0],["Ait Mahmoud",0],["Ait Oumalou",0],["Ait Toudert",0],["Ait Yahia",0],["Ait Yahia Moussa",0],["Akbil",0],["Akerrou",0],["Assi Youcef",0],["Azazga",1],["Azeffoun",0],["Beni Aissi",0],["Beni Douala",0],["Beni Yenni",0],["Beni Zikki",0],["Beni Zmenzer",0],["Boghni",0],["Boudjima",0],["Bounouh",0],["Bouzeguene",0],["Djebel Aissa Mimoun",0],["Draa Ben Khedda",0],["Draa El Mizan",0],["Freha",0],["Frikat",0],["Iboudrarene",0],["Idjeur",0],["Iferhounene",0],["Ifigha",0],["Iflissen",0],["Illilten",0],["Illoula Oumalou",0],["Imsouhal",0],["Irdjen",0],["Larba Nath Irathen",0],["Larbaa Nath Irathen",0],["M'kira",0],["Maatkas",0],["Makouda",0],["Mechtras",0],["Mekla",0],["Mizrana",0],["Ouacif",0],["Ouadhias",0],["Ouaguenoune",0],["Sidi Naamane",0],["Souamaa",0],["Souk El Thenine",0],["Tadmait",0],["Tigzirt",0],["Timizart",0],["Tirmitine",0],["Tizi Ghenif",0],["Tizi N'tleta",0],["Tizi Ouzou",1],["Tizi Rached",0],["Yakourene",0],["Yatafene",0],["Zekri",0]],"16":[["Ain Benian",0],["Ain Taya",0],["Alger Centre",0],["Bab El Oued",0],["Bab Ezzouar",1],["Baba Hesen",0],["Bachedjerah",0],["Bains Romains",0],["Baraki",0],["Ben Aknoun",0],["Beni Messous",0],["Bir Mourad Rais",0],["Bir Touta",1],["Birkhadem",0],["Bologhine Ibnou Ziri",0],["Bordj El Bahri",1],["Bordj El Kiffan",0],["Bourouba",0],["Bouzareah",0],["Casbah",0],["Cheraga",1],["Dar El Beida",1],["Dely Ibrahim",0],["Djasr Kasentina",0],["Douira",0],["Draria",0],["El Achour",0],["El Biar",0],["El Harrach",0],["El Madania",0],["El Magharia",0],["El Merssa",0],["El Mouradia",0],["Herraoua",0],["Hussein Dey",0],["Hydra",0],["Kheraisia",0],["Kouba",0],["Les Eucalyptus",0],["Maalma",1],["Mohamed Belouzdad",0],["Mohammadia",0],["Oued Koriche",0],["Oued Smar",0],["Ouled Chebel",0],["Ouled Fayet",0],["Rahmania",1],["Rais Hamidou",0],["Reghaia",1],["Rouiba",0],["Sehaoula",0],["Setaouali",0],["Sidi M'hamed",0],["Sidi Moussa",0],["Souidania",0],["Tessala El Merdja",0],["Zeralda",1]],"17":[["Ain Chouhada",0],["Ain El Ibel",0],["Ain Fekka",0],["Ain Maabed",0],["Ain Oussera",1],["Amourah",0],["Benhar",0],["Benyagoub",0],["Birine",0],["Bouira Lahdab",0],["Charef",0],["Dar Chioukh",0],["Deldoul",0],["Djelfa",1],["Douis",0],["El Guedid",0],["El Idrissia",0],["El Khemis",0],["Faidh El Botma",0],["Guernini",0],["Guettara",0],["Had Sahary",0],["Hassi Bahbah",0],["Hassi El Euch",0],["Hassi Fedoul",0],["M Liliha",0],["Messaad",1],["Moudjebara",0],["Oum Laadham",0],["Sed Rahal",0],["Selmana",0],["Sidi Baizid",0],["Sidi Ladjel",0],["Tadmit",0],["Zaafrane",0],["Zaccar",0]],"18":[["Bordj Tahar",0],["Boudria Beniyadjis",0],["Bouraoui Belhadef",0],["Boussif Ouled Askeur",0],["Chahna",0],["Chekfa",0],["Djemaa Beni Habibi",0],["Djimla",0],["El Ancer",0],["El Aouana",0],["El Kennar Nouchfi",0],["El Milia",0],["Emir Abdelkader",0],["Erraguene",0],["Ghebala",0],["Jijel",1],["Khiri Oued Adjoul",0],["Kouas",0],["Oudjana",0],["Ouled Rabah",0],["Ouled Yahia Khadrouch",0],["Selma Benziada",0],["Settara",0],["Sidi Abdelaziz",0],["Sidi Marouf",0],["Taher",0],["Texena",0],["Ziama Mansouria",0]],"19":[["Ain Abessa",0],["Ain Arnat",0],["Ain Azel",0],["Ain El Kebira",0],["Ain Lahdjar",0],["Ain Legradj",0],["Ain Oulmane",1],["Ain Roua",0],["Ain Sebt",0],["Ait Naoual Mezada",0],["Ait Tizi",0],["Amoucha",0],["Babor",0],["Bazer Sakra",0],["Beidha Bordj",0],["Bellaa",0],["Beni Aziz",0],["Beni Chebana",0],["Beni Fouda",0],["Beni Mouhli",0],["Beni Ouartilane",0],["Beni Oussine",0],["Bir El Arch",0],["Bir Haddada",0],["Bouandas",0],["Bougaa",0],["Bousselam",0],["Boutaleb",0],["Dehamcha",0],["Djemila",0],["Draa Kebila",0],["El Eulma",1],["El Ouldja",0],["El Ouricia",0],["Guellal",0],["Guelta Zerka",0],["Guenzet",0],["Guidjel",0],["Hamam Soukhna",0],["Hamma",0],["Hammam Guergour",0],["Harbil",0],["Ksar El Abtal",0],["Maaouia",0],["Maouaklane",0],["Mezloug",0],["Oued El Barad",0],["Ouled Addouane",0],["Ouled Sabor",0],["Ouled Si Ahmed",0],["Ouled Tebben",0],["Rosfa",0],["Salah Bey",0],["Serdj El Ghoul",0],["Setif",1],["Tachouda",0],["Tala Ifacene",0],["Taya",0],["Tella",0],["Tizi N'bechar",0]],"20":[["Ain El Hadjar",0],["Ain Sekhouna",0],["Ain Soltane",0],["Doui Thabet",0],["El Hassasna",0],["Hounet",0],["Maamora",0],["Moulay Larbi",0],["Ouled Brahim",0],["Ouled Khaled",0],["Saida",1],["Sidi Ahmed",0],["Sidi Amar",0],["Sidi Boubekeur",0],["Tircine",0],["Youb",0]],"21":[["Ain Bouziane",0],["Ain Charchar",0],["Ain Kechera",0],["Ain Zouit",0],["Azzaba",0],["Bekkouche Lakhdar",0],["Ben Azzouz",0],["Beni Bechir",0],["Beni Oulbane",0],["Beni Zid",0],["Bin El Ouiden",0],["Bouchetata",0],["Cheraia",0],["Collo",0],["Djendel Saadi Mohamed",0],["El Arrouch",0],["El Ghedir",0],["El Hadaiek",0],["El Marsa",0],["Emjez Edchich",0],["Es Sebt",0],["Filfila",0],["Hamadi Krouma",0],["Kanoua",0],["Kerkera",0],["Khenag Mayoum",0],["Oued Zhour",0],["Ouldja Boulbalout",0],["Ouled Attia",0],["Ouled Habbeba",0],["Oum Toub",0],["Ramdane Djamel",0],["Salah Bouchaour",0],["Sidi Mezghiche",0],["Skikda",1],["Tamalous",0],["Zerdezas",0],["Zitouna",0]],"22":[["Ain Adden",0],["Ain El Berd",0],["Ain Kada",0],["Ain Thrid",0],["Ain Tindamine",0],["Amarnas",0],["Badredine El Mokrani",0],["Belarbi",0],["Ben Badis",0],["Benachiba Chelia",0],["Bir El Hammam",0],["Boudjebaa El Bordj",0],["Boukhanafis",0],["Chetouane Belaila",0],["Dhaya",0],["El Hacaiba",0],["Hassi Dahou",0],["Hassi Zahana",0],["Lamtar",0],["M'cid",0],["Makedra",0],["Marhoum",0],["Merine",0],["Mezaourou",0],["Mostefa Ben Brahim",0],["Moulay Slissen",0],["Oued Sebaa",0],["Oued Sefioun",0],["Oued Taourira",0],["Ras El Ma",0],["Redjem Demouche",0],["Sehala Thaoura",0],["Sfissef",0],["Sidi Ali Benyoub",0],["Sidi Ali Boussidi",0],["Sidi Bel Abbes",1],["Sidi Brahim",0],["Sidi Chaib",0],["Sidi Dahou Zairs",0],["Sidi Hamadouche",0],["Sidi Khaled",0],["Sidi Lahcene",0],["Sidi Yacoub",0],["Tabia",0],["Tafissour",0],["Taoudmout",0],["Teghalimet",0],["Telagh",0],["Tenira",0],["Tessala",0],["Tilmouni",0],["Zerouala",0]],"23":[["Ain Berda",0],["Annaba",1],["Berrahel",0],["Chetaibi",0],["Cheurfa",0],["El Bouni",0],["El Hadjar",0],["Eulma",0],["Oued El Aneb",0],["Seraidi",0],["Sidi Amar",0],["Treat",0]],"24":[["Ain Ben Beida",0],["Ain Hessania",0],["Ain Larbi",0],["Ain Makhlouf",0],["Ain Reggada",0],["Belkheir",0],["Ben Djarah",0],["Beni Mezline",0],["Bordj Sabat",0],["Bou Hachana",0],["Bou Hamdane",0],["Bouati Mahmoud",0],["Bouchegouf",0],["Bouhamra Ahmed",0],["Dahouara",0],["Djeballah Khemissi",0],["El Fedjoudj",0],["Guelaat Bou Sbaa",0],["Guelma",1],["Hamam Debagh",0],["Hammam N'bail",0],["Heliopolis",0],["Khezara",0],["Medjez Amar",0],["Medjez Sfa",0],["Nechmaya",0],["Oued Cheham",0],["Oued Fragha",0],["Oued Zenati",0],["Ras El Agba",0],["Roknia",0],["Sellaoua Announa",0],["Sidi Sandel",0],["Tamlouka",0]],"25":[["Ain Abid",0],["Ain Smara",0],["Ben Badis",0],["Beni Hamidene",0],["Constantine",1],["Didouche Mourad",0],["El Khroub",1],["Hamma Bouziane",0],["Ibn Ziad",0],["Messaoud Boujeriou",0],["Ouled Rahmouni",0],["Zighoud Youcef",0]],"26":[["Ain Boucif",0],["Ain Ouksir",0],["Aissaouia",0],["Aziz",0],["Baata",0],["Ben Chicao",0],["Beni Slimane",0],["Berrouaghia",0],["Bir Ben Laabed",0],["Boghar",0],["Bouaiche",0],["Bouaichoune",0],["Bouchrahil",0],["Boughzoul",0],["Bouskene",0],["Chabounia",0],["Chelalet El Adhaoura",0],["Cheniguel",0],["Damiat",0],["Derrag",0],["Deux Bassins",0],["Djouab",0],["Draa Essamar",0],["El Azizia",0],["El Guelbelkebir",0],["El Hamdania",0],["El Omaria",0],["El Ouinet",0],["Hannacha",0],["Kef Lakhdar",0],["Khams Djouamaa",0],["Ksar El Boukhari",1],["Maghraoua",0],["Medea",1],["Medjebar",0],["Meftaha",0],["Mezerana",0],["Mihoub",0],["Ouamri",0],["Oued Harbil",0],["Ouled Antar",0],["Ouled Bouachra",0],["Ouled Brahim",0],["Ouled Deid",0],["Ouled Hellal",0],["Ouled Maaref",0],["Oum El Djellil",0],["Ouzera",0],["Rebaia",0],["Saneg",0],["Sedraya",0],["Seghouane",0],["Si Mahdjoub",0],["Sidi Demed",0],["Sidi Naamane",0],["Sidi Rabie",0],["Sidi Zahar",0],["Sidi Ziane",0],["Souagui",0],["Tablat",0],["Tafraout",0],["Tamesguida",0],["Tletat Ed Douair",0],["Zoubiria",0]],"27":[["Achaacha",0],["Ain Boudinar",0],["Ain Nouissy",0],["Ain Sidi Cherif",0],["Ain Tedles",0],["Benabdelmalek Ramdane",0],["Bouguirat",0],["Fornaka",0],["Hadjadj",0],["Hassi Mameche",0],["Hassiane",0],["Khadra",0],["Kheir Eddine",0],["Mansourah",0],["Mazagran",0],["Mesra",0],["Mostaganem",1],["Nekmaria",0],["Oued El Kheir",0],["Ouled Boughalem",0],["Ouled Maalah",0],["Safsaf",0],["Sayada",0],["Sidi Ali",0],["Sidi Belaattar",0],["Sidi Lakhdar",0],["Sirat",0],["Souaflia",0],["Sour",0],["Stidia",0],["Tazgait",0],["Touahria",0]],"28":[["Ain El Hadjel",0],["Ain El Melh",0],["Ain Fares",0],["Ain Khadra",0],["Ain Rich",0],["Belaiba",0],["Ben Srour",0],["Beni Ilmane",0],["Benzouh",0],["Berhoum",0],["Bir Foda",0],["Bou Saada",0],["Bouti Sayeh",0],["Chellal",0],["Dehahna",0],["Djebel Messaad",0],["El Hamel",0],["El Houamed",0],["Hammam Dalaa",0],["Khettouti Sed El Jir",0],["Khoubana",0],["M'cif",0],["M'sila",1],["M'tarfa",0],["Maadid",0],["Maarif",0],["Magra",0],["Medjedel",0],["Menaa",0],["Mohamed Boudiaf",0],["Ouanougha",0],["Ouled Addi Guebala",0],["Ouled Derradj",0],["Ouled Madhi",0],["Ouled Mansour",0],["Ouled Sidi Brahim",0],["Ouled Slimane",0],["Oulteme",0],["Sidi Aissa",1],["Sidi Ameur",0],["Sidi Hadjeres",0],["Sidi M'hamed",0],["Slim",0],["Souamaa",0],["Tamsa",0],["Tarmount",0],["Zarzour",0]],"29":[["Ain Fares",0],["Ain Fekan",0],["Ain Ferah",0],["Ain Frass",0],["Alaimia",0],["Aouf",0],["Benian",0],["Bou Henni",0],["Bouhanifia",0],["Chorfa",0],["El Bordj",0],["El Gaada",0],["El Ghomri",0],["El Gueitena",0],["El Hachem",0],["El Keurt",0],["El Mamounia",0],["El Menaouer",0],["Ferraguig",0],["Froha",0],["Gharrous",0],["Ghriss",0],["Guerdjoum",0],["Hacine",0],["Khalouia",0],["Makhda",0],["Maoussa",0],["Mascara",1],["Matemore",0],["Mocta Douz",0],["Mohammadia",0],["Nesmot",0],["Oggaz",0],["Oued El Abtal",0],["Oued Taria",0],["Ras El Ain Amirouche",0],["Sedjerara",0],["Sehailia",0],["Sidi Abdeldjebar",0],["Sidi Abdelmoumene",0],["Sidi Boussaid",0],["Sidi Kada",0],["Sig",1],["Tighennif",0],["Tizi",0],["Zahana",0],["Zelamta",0]],"30":[["Ain Beida",0],["El Borma",0],["Hassi Ben Abdellah",0],["Hassi Messaoud",1],["N'goussa",0],["Ouargla",1],["Rouissat",0],["Sidi Khouiled",0]],"31":[["Ain Biya",0],["Ain Kerma",0],["Ain Turk",0],["Arzew",0],["Ben Freha",0],["Bethioua",0],["Bir El Djir",1],["Boufatis",0],["Bousfer",0],["Boutlelis",0],["El Ancar",0],["El Braya",0],["El Kerma",0],["Es Senia",0],["Gdyel",0],["Hassi Ben Okba",0],["Hassi Bounif",0],["Hassi Mefsoukh",0],["Marsat El Hadjadj",0],["Mers El Kebir",0],["Messerghin",0],["Oran",1],["Oued Tlelat",0],["Sidi Ben Yebka",0],["Sidi Chami",0],["Tafraoui",0]],"32":[["Ain El Orak",0],["Arbaouat",0],["Boualem",0],["Bougtoub",1],["Boussemghoun",0],["Brezina",0],["Cheguig",0],["Chellala",0],["El Bayadh",1],["El Biodh Sidi Cheikh",0],["El Bnoud",0],["El Kheither",0],["El Mehara",0],["Ghassoul",0],["Kef El Ahmar",0],["Krakda",0],["Rogassa",0],["Sidi Ameur",0],["Sidi Slimane",0],["Sidi Tifour",0],["Stitten",0],["Tousmouline",0]],"33":[["Bordj Omar Driss",0],["Illizi",1]],"34":[["Ain Taghrout",0],["Ain Tesra",0],["Belimour",0],["Ben Daoud",0],["Bir Kasdali",0],["Bordj Bou Arreridj",1],["Bordj Ghdir",0],["Bordj Zemora",0],["Colla",0],["Djaafra",0],["El Ach",0],["El Achir",0],["El Anseur",0],["El Hamadia",0],["El M'hir",0],["El Main",0],["Ghilassa",0],["Haraza",0],["Hasnaoua",0],["Khelil",0],["Ksour",0],["Mansoura",0],["Medjana",0],["Ouled Brahem",0],["Ouled Dahmane",0],["Ouled Sidi Brahim",0],["Rabta",0],["Ras El Oued",1],["Sidi Embarek",0],["Tafreg",0],["Taglait",0],["Teniet En Nasr",0],["Tesmart",0],["Tixter",0]],"35":[["Afir",0],["Ammal",0],["Baghlia",0],["Ben Choud",0],["Beni Amrane",0],["Bordj Menaiel",0],["Boudouaou",0],["Boudouaou El Bahri",0],["Boumerdes",1],["Bouzegza Keddara",0],["Chabet El Ameur",0],["Corso",0],["Dellys",0],["Djinet",0],["El Kharrouba",0],["Hammedi",0],["Isser",0],["Khemis El Khechna",0],["Larbatache",0],["Leghata",0],["Naciria",0],["Ouled Aissa",0],["Ouled Hedadj",0],["Ouled Moussa",0],["Si Mustapha",0],["Sidi Daoud",0],["Souk El Haad",0],["Taourga",0],["Thenia",0],["Tidjelabine",0],["Timezrit",0],["Zemmouri",0]],"36":[["Ain El Assel",0],["Ain Kerma",0],["Asfour",0],["Ben M Hidi",0],["Berrihane",0],["Besbes",0],["Bougous",0],["Bouhadjar",0],["Bouteldja",0],["Chebaita Mokhtar",0],["Chefia",0],["Chihani",0],["Drean",0],["Echatt",0],["El Aioun",0],["El Kala",0],["El Tarf",1],["Hammam Beni Salah",0],["Lac Des Oiseaux",0],["Oued Zitoun",0],["Raml Souk",0],["Souarekh",0],["Zerizer",0],["Zitouna",0]],"37":[["Oum El Assel",0],["Tindouf",1]],"38":[["Ammari",0],["Beni Chaib",0],["Beni Lahcene",0],["Bordj Bounaama",0],["Bordj El Emir Abdelkader",0],["Bou Caid",0],["Khemisti",0],["Larbaa",0],["Lardjem",0],["Layoune",0],["Lazharia",0],["Maacem",0],["Melaab",0],["Ouled Bessem",0],["Sidi Abed",0],["Sidi Boutouchent",0],["Sidi Lantri",0],["Sidi Slimane",0],["Tamellalet",0],["Theniet El Had",0],["Tissemsilt",1],["Youssoufia",0]],"39":[["Bayadha",0],["Ben Guecha",0],["Debila",0],["Douar El Maa",0],["El Ogla",0],["El Oued",1],["Guemar",0],["Hamraia",0],["Hassani Abdelkrim",0],["Hassi Khalifa",0],["Kouinine",0],["Magrane",0],["Mih Ouansa",0],["Nakhla",0],["Oued El Alenda",0],["Ourmes",0],["Reguiba",0],["Robbah",0],["Sidi Aoun",0],["Taghzout",0],["Taleb Larbi",0],["Trifaoui",0]],"40":[["Ain Touila",0],["Babar",0],["Baghai",0],["Bouhmama",0],["Chelia",0],["Cherchar",0],["Djellal",0],["El Hamma",0],["El Mahmal",0],["El Oueldja",0],["Ensigha",0],["Kais",1],["Khenchela",1],["Khirane",0],["M'sara",0],["M'toussa",0],["Ouled Rechache",0],["Remila",0],["Tamza",0],["Taouzianat",0],["Yabous",0]],"41":[["Ain Soltane",0],["Ain Zana",0],["Bir Bouhouche",0],["Drea",0],["Haddada",0],["Hanencha",0],["Khedara",0],["Khemissa",0],["M'daourouche",0],["Machroha",0],["Merahna",0],["Oued Kebrit",0],["Ouled Driss",0],["Ouled Moumen",0],["Oum El Adhaim",0],["Quillen",0],["Ragouba",0],["Safel El Ouiden",0],["Sedrata",0],["Sidi Fredj",0],["Souk Ahras",1],["Taoura",0],["Terraguelt",0],["Tiffech",0],["Zaarouria",0],["Zouabi",0]],"42":[["Aghbal",0],["Ahmer El Ain",0],["Ain Tagourait",0],["Attatba",0],["Beni Mileuk",0],["Bou Haroun",0],["Bou Ismail",0],["Bourkika",0],["Chaiba",0],["Cherchell",0],["Damous",0],["Douaouda",0],["Fouka",0],["Gouraya",0],["Hadjout",0],["Hadjret Ennous",0],["Khemisti",0],["Kolea",1],["Larhat",0],["Menaceur",0],["Merad",0],["Messelmoun",0],["Nador",0],["Sidi Amar",0],["Sidi Ghiles",0],["Sidi Rached",0],["Sidi Semiane",0],["Tipaza",1]],"43":[["Ahmed Rachedi",0],["Ain Beida Harriche",0],["Ain Mellouk",0],["Ain Tine",0],["Amira Arres",0],["Benyahia Abderrahmane",0],["Bouhatem",0],["Chelghoum Laid",1],["Chigara",0],["Derrahi Bousselah",0],["El Mechira",0],["Elayadi Barbes",0],["Ferdjioua",1],["Grarem Gouga",0],["Hamala",0],["Mila",1],["Minar Zarza",0],["Oued Athmenia",0],["Oued Endja",0],["Oued Seguen",0],["Ouled Khalouf",0],["Rouached",0],["Sidi Khelifa",0],["Sidi Merouane",0],["Tadjenanet",0],["Tassadane Haddada",0],["Teleghma",0],["Terrai Bainem",0],["Tessala",0],["Tiberguent",0],["Yahia Beniguecha",0],["Zeghaia",0]],"44":[["Ain Benian",0],["Ain Bouyahia",0],["Ain Defla",1],["Ain Lechiakh",0],["Ain Soltane",0],["Ain Tork",0],["Arib",0],["Barbouche",0],["Bathia",0],["Belaas",0],["Ben Allal",0],["Bir Ould Khelifa",0],["Bordj Emir Khaled",0],["Boumedfaa",0],["Bourached",0],["Djelida",0],["Djemaa Ouled Cheikh",0],["Djendel",0],["El Abadia",0],["El Amra",0],["El Attaf",1],["El Maine",0],["Hammam Righa",0],["Hassania",0],["Hoceinia",0],["Khemis Miliana",1],["Mekhatria",0],["Miliana",0],["Oued Chorfa",0],["Oued Djemaa",0],["Rouina",0],["Sidi Lakhdar",0],["Tacheta Zegagha",0],["Tarik Ibn Ziad",0],["Tiberkanine",0],["Zeddine",0]],"45":[["Ain Ben Khelil",0],["Ain Safra",1],["Assela",0],["Djeniane Bourzeg",0],["El Biod",0],["Kasdir",0],["Makman Ben Amer",0],["Mecheria",1],["Moghrar",0],["Naama",0],["Sfissifa",0],["Tiout",0]],"46":[["Aghlal",0],["Ain El Arbaa",0],["Ain Kihal",0],["Ain Temouchent",1],["Ain Tolba",0],["Aoubellil",0],["Beni Saf",0],["Bouzedjar",0],["Chaabat El Ham",0],["Chentouf",0],["El Amria",0],["El Malah",0],["El Messaid",0],["Emir Abdelkader",0],["Hammam Bouhadjar",0],["Hassasna",0],["Hassi El Ghella",0],["Oued Berkeche",0],["Oued Sebbah",0],["Ouled Boudjemaa",0],["Ouled Kihal",0],["Oulhaca El Gheraba",0],["Sidi Ben Adda",0],["Sidi Boumediene",0],["Sidi Ouriache",0],["Sidi Safi",0],["Tamzoura",0],["Terga",0]],"47":[["Berriane",0],["Bounoura",0],["Dhayet Bendhahoua",0],["El Atteuf",0],["El Guerrara",0],["Ghardaia",1],["Mansoura",0],["Metlili",1],["Sebseb",0],["Zelfana",0]],"48":[["Ain Rahma",0],["Ain Tarek",0],["Ammi Moussa",0],["Belaassel Bouzagza",0],["Bendaoud",0],["Beni Dergoun",0],["Beni Zentis",0],["Dar Ben Abdelah",0],["Djidiouia",0],["El Guettar",0],["El H'madna",0],["El Hassi",0],["El Matmar",0],["El Ouldja",0],["Had Echkalla",0],["Hamri",0],["Kalaa",0],["Lahlef",0],["Mazouna",0],["Mediouna",0],["Mendes",0],["Merdja Sidi Abed",0],["Ouarizane",0],["Oued El Djemaa",0],["Oued Essalem",0],["Oued Rhiou",1],["Ouled Aiche",0],["Ouled Sidi Mihoub",0],["Ramka",0],["Relizane",1],["Sidi Khettab",0],["Sidi Lazreg",0],["Sidi M'hamed Benali",0],["Sidi M'hamed Benaouda",0],["Sidi Saada",0],["Souk El Had",0],["Yellel",0],["Zemmoura",0]],"49":[["Aougrout",0],["Charouine",0],["Deldoul",0],["Ksar Kaddour",0],["Metarfa",0],["Ouled Aissa",0],["Ouled Said",0],["Talmine",0],["Timimoun",0],["Tinerkouk",0]],"50":[["Bordj Badji Mokhtar",0],["Timiaouine",0]],"51":[["Besbes",0],["Chaiba",0],["Doucen",0],["Ouled Djellal",1],["Ras El Miad",0],["Sidi Khaled",0]],"52":[["Beni Abbes",0],["Beni Ikhlef",0],["El Ouata",0],["Igli",0],["Kerzaz",0],["Ksabi",0],["Ouled Khoudir",0],["Tabelbala",0],["Tamtert",0],["Timoudi",0]],"53":[["Foggaret Azzaouia",0],["In Ghar",0],["In Salah",1]],"54":[["In Guezzam",0]],"55":[["Benaceur",0],["Blidet Amor",0],["El Alia",0],["El Hadjira",0],["Megarine",0],["Mnaguer",0],["Nezla",0],["Sidi Slimane",0],["Taibet",0],["Tebesbest",0],["Temacine",0],["Touggourt",1],["Zaouia El Abidia",0]],"56":[["Bordj El Haouasse",0],["Djanet",1]],"57":[["Djamaa",0],["El M'ghair",0],["Mrara",0],["Oum Touyour",0],["Sidi Amrane",0],["Sidi Khelil",0],["Still",0],["Tenedla",0]],"58":[["El Meniaa",1],["Hassi Fehal",0],["Hassi Gara",0]]};
+const W=["أدرار","الشلف","الأغواط","أم البواقي","باتنة","بجاية","بسكرة","بشار","البليدة","البويرة","تمنراست","تبسة","تلمسان","تيارت","تيزي وزو","الجزائر","الجلفة","جيجل","سطيف","سعيدة","سكيكدة","سيدي بلعباس","عنابة","قالمة","قسنطينة","المدية","مستغانم","المسيلة","معسكر","ورقلة","وهران","البيض","إليزي","برج بوعريريج","بومرداس","الطارف","تندوف","تيسمسيلت","الوادي","خنشلة","سوق أهراس","تيبازة","ميلة","عين الدفلى","النعامة","عين تموشنت","غرداية","غليزان","تيميمون","برج باجي مختار","أولاد جلال","بني عباس","عين صالح","عين قزام","تقرت","جانت","المغير","المنيعة"];
+const $=id=>document.getElementById(id);
+const f=$('f'),wSel=$('wilaya'),cSel=$('commune');
+let qty=1;
+const normTel=t=>{let x=String(t||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');if(x.startsWith('00213'))x=x.slice(5);else if(x.startsWith('213'))x=x.slice(3);if(x.length===9&&/^[567]/.test(x))x='0'+x;return x};
+const fmt=n=>n.toLocaleString('fr-DZ').replace(/ | /g,' ')+' دج';
+wSel.innerHTML+=W.map((n,i)=>`<option value="${i+1}">${String(i+1).padStart(2,'0')} - ${n}</option>`).join('');
+const desk=()=>f.desk.value==='1';
+function fillCommunes(){
+  const list=COM[wSel.value]||[];
+  cSel.disabled=!list.length;
+  cSel.innerHTML='<option value="">— اختار البلدية —</option>'+list.map(([n,d])=>`<option value="${n}" data-d="${d}">${n}${d?' ✓ مكتب':''}</option>`).join('');
+  if(list.length===1)cSel.selectedIndex=1;
+  deskState();
+}
+function deskState(){
+  const o=cSel.selectedOptions[0];const has=o&&o.dataset.d==='1';
+  const any=(COM[wSel.value]||[]).some(c=>c[1]);
+  $('deskOpt').disabled=!!cSel.value&&!has;
+  if($('deskOpt').disabled&&desk())f.desk.value='0';
+  $('deskHint').textContent=!wSel.value?'':cSel.value?(has?'كاين مكتب في هاذ البلدية':'ما كانش مكتب في هاذ البلدية — التوصيل للدار'):(any?'البلديات اللي فيها ✓ عندها مكتب':'ما كانش مكتب في هاذ الولاية');
+  $('adrBox').style.display=desk()?'none':'';
+  sum();
+}
+function sum(){
+  const ship=desk()?CFG.shipDesk:CFG.shipHome;
+  $('qty').textContent=qty;
+  $('sProd').textContent=(qty>1?qty+' × ':'')+fmt(CFG.price);
+  $('sShip').textContent=fmt(ship);
+  $('sTot').textContent=fmt(qty*CFG.price+ship);
+}
+wSel.addEventListener('change',fillCommunes);
+cSel.addEventListener('change',deskState);
+f.querySelectorAll('input[name=desk]').forEach(r=>r.addEventListener('change',deskState));
+$('minus').onclick=()=>{qty=Math.max(1,qty-1);sum()};
+$('plus').onclick=()=>{qty=Math.min(CFG.maxQty,qty+1);sum()};
+try{const s=JSON.parse(localStorage.getItem('lp')||'{}');if(s.name)f.name.value=s.name;if(s.tel)f.tel.value=s.tel}catch(e){}
+f.addEventListener('submit',e=>{
+  e.preventDefault();
+  const msg=$('msg');msg.textContent='';
+  const tel=normTel(f.tel.value);
+  const bad=(el,t)=>{msg.textContent=t;el.focus();};
+  if(f.name.value.trim().length<2)return bad(f.name,'اكتب الاسم الكامل');
+  if(!/^0[567]\d{8}$/.test(tel))return bad(f.tel,'رقم الهاتف لازم 10 أرقام ويبدا بـ 05 / 06 / 07');
+  if(!wSel.value)return bad(wSel,'اختار الولاية');
+  if(!cSel.value)return bad(cSel,'اختار البلدية');
+  const o={website:f.website.value,name:f.name.value,tel,wilaya:wSel.value,commune:cSel.value,adresse:desk()?'':f.adresse.value,
+    desk:desk(),edition:f.edition.value,qty};
+  try{localStorage.setItem('lp',JSON.stringify({name:o.name,tel}))}catch(e){}
+  const tot=qty*CFG.price+(desk()?CFG.shipDesk:CFG.shipHome);
+  const wName=W[wSel.value-1];
+  const txt=['طلبية جديدة 📦','الاسم: '+o.name,'الهاتف: '+tel,'الولاية: '+wSel.value+' - '+wName,'البلدية: '+o.commune,
+    o.desk?'التوصيل: للمكتب (Stop Desk)':'العنوان: '+(o.adresse||o.commune),'الرواية: '+o.edition,'الكمية: '+qty,'المجموع: '+tot+' دج'].join('\n');
+  $('sumTxt').textContent=txt;
+  $('dTot').textContent='المجموع عند الاستلام: '+fmt(tot);
+  document.body.classList.add('sent');scrollTo({top:0,behavior:'smooth'});
+});
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('sumTxt').textContent);b.textContent='تنسخت ✓ — لصقها في مسنجر'}catch(e){const r=document.createRange();r.selectNodeContents($('sumTxt'));const g=getSelection();g.removeAllRanges();g.addRange(r);try{document.execCommand('copy');b.textContent='تنسخت ✓ — لصقها في مسنجر'}catch(e2){b.textContent='علّم النص وانسخو'}}};
+sum();
+}
+</script>
+</body>
+</html>

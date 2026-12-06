@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلبيات الصفحة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#6b1626;--gold:#c79a3b;--line:#e6ddd2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fbf8f3;color:#21140f;font:15px/1.5 Cairo,Tahoma,sans-serif}
+header{background:var(--red);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:2}
+h1{margin:0;font-size:20px}
+.tabs{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.15);color:#fff;font:600 14px Cairo,sans-serif}
+.tabs button.on{background:#fff;color:var(--red)}
+main{max-width:640px;margin:0 auto;padding:12px 12px 100px}
+.o{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.o input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);margin-top:4px}
+.o b{font-size:16px}.o small{color:#6d5f57}
+.o .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.o .err{color:#b3261e;font-size:13px}
+.o .trk{color:#1f6f3e;font-weight:600;direction:ltr;text-align:right}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font:600 14px Cairo,sans-serif;cursor:pointer}
+.btn.p{background:var(--red);color:#fff;border-color:var(--red)}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;justify-content:center}
+.bar .btn{flex:1;max-width:320px;min-height:50px;font-size:16px}
+.empty{text-align:center;color:#6d5f57;padding:40px 0}
+#st{font-size:13px;opacity:.85}
+</style></head><body>
+<header><h1>طلبيات الصفحة</h1><div id="st">…</div>
+<div class="tabs"><button data-t="new" class="on">جديدة</button><button data-t="err">فيها مشكل</button><button data-t="sent">تبعثت</button><button data-t="cancel">ملغية</button></div></header>
+<main id="list"><div class="empty">راهي تتحمّل…</div></main>
+<div class="bar"><button class="btn p" id="sendSel">ابعث لـ World Express</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+let rows=[],tab='new';const sel=new Set();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kind=r=>r.status==='تبعثت'?'sent':r.status==='ملغية'?'cancel':r.error?'err':'new';
+function render(){
+  const L=rows.filter(r=>kind(r)===tab);
+  const c={new:0,err:0,sent:0,cancel:0};rows.forEach(r=>c[kind(r)]++);
+  document.querySelectorAll('.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===tab);b.textContent=b.textContent.replace(/ \(\d+\)$/,'')+' ('+c[b.dataset.t]+')'});
+  $('st').textContent='جديدة: '+c.new+' · تبعثت: '+c.sent;
+  $('list').innerHTML=L.length?L.map(r=>`<div class="o">
+    <input type="checkbox" data-i="${r.row}" ${sel.has(r.row)?'checked':''} ${tab==='sent'||tab==='cancel'?'hidden':''}>
+    <div><b>${esc(r.name)}</b> · <span dir="ltr">${esc(r.tel)}</span><br>
+    <small>${esc(r.date)} · ${esc(r.w)} - ${esc(r.commune)}${r.desk?' · مكتب':''} · ${esc(r.adresse)}</small><br>
+    ${esc(r.edition)} × ${esc(r.qty)} · <b>${esc(r.montant)} دج</b>
+    ${r.tracking?`<div class="trk">${esc(r.tracking)}</div>`:''}${r.error?`<div class="err">${esc(r.error)}</div>`:''}
+    ${tab==='new'||tab==='err'?`<div class="row"><button class="btn p" data-send="${r.row}">ابعث</button><button class="btn" data-cancel="${r.row}">إلغاء</button></div>`:''}
+    ${tab==='cancel'?`<div class="row"><button class="btn" data-back="${r.row}">رجّعها</button></div>`:''}</div></div>`).join(''):'<div class="empty">ما كاين والو هنا</div>';
+  $('sendSel').textContent=sel.size?'ابعث المحددين ('+sel.size+')':'ابعث الكل لـ World Express ('+(c.new+c.err)+')';
+  $('sendSel').style.display=tab==='new'||tab==='err'?'':'none';
+}
+const run=(fn,...a)=>new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...a));
+async function load(){try{rows=await run('adminList');render()}catch(e){$('list').innerHTML='<div class="empty">'+esc(e.message||e)+'</div>'}}
+async function send(ids){
+  if(!ids.length)return;$('sendSel').disabled=true;$('st').textContent='راهي تتبعث '+ids.length+'…';
+  try{rows=await run('adminSend',ids);sel.clear()}catch(e){alert(e.message||e)}
+  $('sendSel').disabled=false;render();
+}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;sel.clear();render()}};
+$('list').onclick=async e=>{
+  const t=e.target;
+  if(t.dataset.i){const i=+t.dataset.i;t.checked?sel.add(i):sel.delete(i);render()}
+  if(t.dataset.send)send([+t.dataset.send]);
+  if(t.dataset.cancel){rows=await run('adminSet',+t.dataset.cancel,'ملغية');render()}
+  if(t.dataset.back){rows=await run('adminSet',+t.dataset.back,'جديدة');render()}
+};
+$('sendSel').onclick=()=>send(sel.size?[...sel]:rows.filter(r=>['new','err'].includes(kind(r))).map(r=>r.row));
+load();
+}
+</script></body></html>

@@ -3,20 +3,16 @@
 الزبون يفتح الرابط، يعمّر الاستمارة، والطلبية تتبعث **مباشرة** لـ World Express وتتسجل في ورقة Google Sheet.
 الرابط خارجي (`https://script.google.com/macros/s/.../exec`)، يتحل لأي واحد بلا حساب، وتقدر تحطو في إعلانات فيسبوك.
 
-## التركيب (مرة وحدة، 10 دقايق، خير من الكمبيوتر)
+## التركيب (5 دقايق)
 
-1. افتح https://sheets.new (ورقة Google جديدة) وسميها «طلبيات الصفحة».
-2. من القائمة: **Extensions → Apps Script** (الإضافات → Apps Script).
-3. في `Code.gs`: امسح كلش وحط محتوى الملف `Code.gs`.
-4. اضغط **+** جنب Files → **HTML** → سميه `Index` بالضبط، وحط فيه محتوى `Index.html`.
-5. **Project Settings** (⚙️) → **Script properties** → **Add script property**:
-   - Property: `ECOTRACK_TOKEN`
-   - Value: التوكن تاع World Express (من حسابك في EcoTrack، قسم API). بلا كلمة Bearer.
-6. **Deploy → New deployment** → النوع **Web app**:
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-   - اضغط Deploy، وقبل الأذونات (Google يقول «unsafe» لأنو سكريبت تاعك: Advanced → Go to …).
-7. انسخ **Web app URL**: هذا هو رابط الصفحة.
+1. افتح https://script.new
+2. امسح كلش، وحط محتوى `Code.gs` كامل.
+3. في السطر 8 بدّل `حط_التوكن_هنا` بالتوكن تاع World Express.
+4. **Deploy → New deployment → ⚙️ Web app** → Execute as: **Me** → Who has access: **Anyone** → **Deploy** → قبل الأذونات (Advanced → Go to…).
+5. انسخ الرابط اللي يخرج: هذا هو رابط الصفحة.
+
+الطلبيات تتسجل وحدها في ورقة «طلبيات الصفحة» في Google Drive.
+`Index.html` هو نفس الصفحة اللي داخل `Code.gs`، للتعديل برك.
 
 ## الإعدادات
 

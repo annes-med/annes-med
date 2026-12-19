@@ -1,8 +1,15 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مصحف تسهيل الحفظ</title>
+<meta name="description" content="مصحف تسهيل حفظ القرآن الكريم · اختبر مستواك في الحفظ واطلب نسختك مع التوصيل إلى 69 ولاية والدفع عند الاستلام.">
+<meta name="theme-color" content="#0d4a3c">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Reem+Kufi:wght@500;700&display=swap">
+<!-- الخطوط لا توقف عرض الصفحة: تظهر فورًا بخط الجهاز ثم يتبدّل الخط عند وصوله -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&family=Reem+Kufi:wght@700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: one narrow reading column (mobile first); the quiz is a single card that swaps steps in place. */
 :root{
@@ -10,7 +17,7 @@
   --emerald:#0d4a3c; --emerald-2:#13664f; --gold:#b98a2e; --gold-soft:#f3e6c4; --ok:#1f8a5b; --bad:#b4442f;
   --on-emerald:#f6efd9;
   --f-display:'Reem Kufi','Noto Kufi Arabic',sans-serif;
-  --f-body:'IBM Plex Sans Arabic','Noto Sans Arabic',system-ui,sans-serif;
+  --f-body:system-ui,-apple-system,'Segoe UI','Noto Sans Arabic',Tahoma,sans-serif;
   --f-quran:'Amiri','Noto Naskh Arabic',serif;
   --r:18px;
 }
@@ -24,7 +31,7 @@
   --on-emerald:#f6efd9; color-scheme:dark}
 
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.75;direction:rtl}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:17px;line-height:1.75;direction:rtl}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:var(--f-display);line-height:1.3;text-wrap:balance;margin:0}
 button{font:inherit;cursor:pointer}
@@ -116,7 +123,7 @@ select:disabled{opacity:.55}
 .seg label{display:flex;align-items:center;gap:8px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;font-weight:400;cursor:pointer}
 .seg label:has(input:checked){border-color:var(--emerald-2);background:color-mix(in srgb,var(--emerald-2) 9%,var(--surface))}
 .seg input{width:auto;accent-color:var(--emerald-2)}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
 
 details{border-bottom:1px solid var(--line);padding-block:14px}
 summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
@@ -128,7 +135,8 @@ footer{padding-block:28px;text-align:center;font-size:13px;color:var(--muted)}
 @keyframes fade{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}.bar i{transition:none}}
 </style>
-
+</head>
+<body>
 <header class="hero">
   <div class="wrap">
     <div class="eyebrow">اختبار مجاني · دقيقة واحدة</div>
@@ -142,7 +150,10 @@ footer{padding-block:28px;text-align:center;font-size:13px;color:var(--muted)}
 
 <main class="wrap">
   <section class="quiz" id="quiz" aria-live="polite">
-    <div class="card" id="quizCard"></div>
+    <div class="card" id="quizCard"><div><div class="progress"><span>0 من 5</span><div class="bar"><i style="width:0%"></i></div></div>
+  <h2 style="font-size:24px">اعرف مستواك في الحفظ</h2>
+  <p class="hint" style="color:var(--muted)">4 أسئلة عن عادتك في الحفظ، ثم اختبار ذاكرة قصير: تقرأ سورة العصر 15 ثانية، ثم تُكمل الكلمات الناقصة.</p>
+  <button class="btn btn-main" id="go">ابدأ الآن</button></div></div>
   </section>
 
   <section id="product" aria-labelledby="pTitle">
@@ -210,12 +221,6 @@ const card=document.getElementById('quizCard');
 
 function progress(i){const n=STEPS.length;const p=Math.round(i/n*100);
   return `<div class="progress"><span>الخطوة ${Math.min(i+1,n)} من ${n}</span><div class="bar"><i style="width:${p}%"></i></div></div>`}
-
-function intro(){card.innerHTML=`<div class="fade">${progress(0).replace('الخطوة 1 من','0 من')}
-  <h2 style="font-size:24px">اعرف مستواك في الحفظ</h2>
-  <p class="hint" style="color:var(--muted)">4 أسئلة عن عادتك في الحفظ، ثم اختبار ذاكرة قصير: تقرأ سورة العصر 15 ثانية، ثم تُكمل الكلمات الناقصة.</p>
-  <button class="btn btn-main" id="go">ابدأ الآن</button></div>`;
-  document.getElementById('go').onclick=()=>show(0);}
 
 function show(i){step=i;clearInterval(memoTimer);const s=STEPS[i];
   if(s.type==='choice'){
@@ -287,16 +292,20 @@ function result(){
 }
 
 document.getElementById('startBtn').onclick=()=>{show(0);document.getElementById('quiz').scrollIntoView({behavior:'smooth'})};
-intro();
+document.getElementById('go').onclick=()=>show(0);
 
 /* ---------- orders ---------- */
 // ضع هنا رابط Google Apps Script بعد نشره (انظر landing/ORDERS-SETUP.md). فارغ = وضع تجريبي.
 const ORDER_ENDPOINT='';
 
-const DZ=JSON.parse(document.getElementById('dz-data').textContent);
 const $id=id=>document.getElementById(id);
 const selW=$id('oWilaya'),selC=$id('oCommune');
-selW.insertAdjacentHTML('beforeend',DZ.map((w,i)=>`<option value="${i}">${w.c} - ${w.n}</option>`).join(''));
+// قائمة الولايات تُجهَّز بعد ظهور الصفحة (لا تؤخّر العرض الأول)
+let DZ=null;
+function loadDZ(){if(DZ)return;DZ=JSON.parse($id('dz-data').textContent);
+  selW.insertAdjacentHTML('beforeend',DZ.map((w,i)=>`<option value="${i}">${w.c} - ${w.n}</option>`).join(''));}
+['pointerdown','focus','keydown'].forEach(ev=>selW.addEventListener(ev,loadDZ,{once:true}));
+(window.requestIdleCallback||(f=>setTimeout(f,200)))(loadDZ);
 selW.addEventListener('change',()=>{
   const w=DZ[selW.value];
   selC.innerHTML=w?`<option value="">اختر البلدية (${w.m.length})</option>`+w.m.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join(''):'<option value="">اختر الولاية أولًا</option>';
@@ -324,7 +333,7 @@ $id('orderForm').addEventListener('submit',async e=>{e.preventDefault();
   const phone=$id('oPhone').value.replace(/[\s.-]/g,'');
   $id('oPhone').setCustomValidity(/^(0|\+213)[5-7]\d{8}$/.test(phone)?'':'رقم هاتف جزائري من 10 أرقام يبدأ بـ 05 أو 06 أو 07');
   $id('oAddress').required=f.querySelector('input[name=delivery]:checked').value==='إلى المنزل';
-  if(!f.checkValidity()){f.reportValidity();return}
+  loadDZ();if(!f.checkValidity()){f.reportValidity();return}
   const w=DZ[selW.value],cm=w.m[selC.value];
   pendingId=pendingId||('M'+Date.now().toString(36).toUpperCase().slice(-6)+Math.floor(Math.random()*90+10));
   const body=new URLSearchParams({orderId:pendingId,name:$id('oName').value.trim(),phone,
@@ -342,3 +351,5 @@ $id('orderForm').addEventListener('submit',async e=>{e.preventDefault();
   }finally{btn.disabled=false;btn.textContent='اطلب نسختك الآن'}
 });
 </script>
+</body>
+</html>

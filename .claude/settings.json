@@ -2,7 +2,8 @@
   "enabledPlugins": {
     "claude-video-vision@claude-video-vision": true,
     "gsap-skills@gsap-skills": true,
-    "impeccable@impeccable": true
+    "impeccable@impeccable": true,
+    "motion-skills@motion-skills": true
   },
   "extraKnownMarketplaces": {
     "claude-video-vision": {
@@ -21,6 +22,12 @@
       "source": {
         "source": "github",
         "repo": "pbakaus/impeccable"
+      }
+    },
+    "motion-skills": {
+      "source": {
+        "source": "github",
+        "repo": "iart-ai/motion-skills"
       }
     }
   }

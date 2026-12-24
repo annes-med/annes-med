@@ -21,9 +21,9 @@
 .chip small{display:block;font-weight:700;font-size:32px}
 .big{font-weight:900;font-size:128px;line-height:1.05;direction:ltr}
 .bar{height:14px;border-radius:9px;background:#c9d3d8;margin-top:12px;overflow:hidden}.bar b{display:block;height:100%;background:var(--k)}
-#cap{left:50px;right:50px;top:1430px;height:180px;display:flex;align-items:center;justify-content:center}
+#cap{left:50px;right:50px;bottom:450px;display:flex;align-items:flex-end;justify-content:center}
 #cap>div{background:var(--n);border-radius:28px;padding:14px 26px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;box-shadow:0 10px 26px rgba(6,24,43,.4);max-width:980px}
-#cap span{font-weight:900;font-size:66px;line-height:1.5;color:#fff;padding:0 12px;border-radius:16px;white-space:nowrap}
+#cap span{font-weight:900;font-size:80px;line-height:1.45;color:#fff;padding:0 12px;border-radius:16px;white-space:nowrap}
 #cap span.on{background:var(--g);color:var(--n)}
 </style><body><div id=vid class=a><img id=in class=a></div><div id=shade class=a></div><div id=flip class=a></div><div id=whip class=a></div><div id=top class=a></div><div id=cap class=a></div>
 <svg width=0 height=0 style="position:absolute"><filter id=mb x="-30%" y="0" width="160%" height="100%"><feGaussianBlur id=gb stdDeviation="0 0"/></filter></svg>
@@ -73,7 +73,7 @@ card(94.9,98.6,t=>`<div class=h>برنامج الحفظ اليومي</div><div c
 card(99.5,114.2,t=>`<div class=h>سورة البقرة</div><div class=row style="margin-top:8px">${cell(t,101.4,'2','الصفحة')}${cell(t,104.1,num(t,104.1,.8,189),'إطار')}${cell(t,105.7,num(t,109.9,.6,48),'يوم',109.9)}</div>`),
 card(115.8,122.5,t=>`<div class=h>سورة الأعراف</div><div class=row style="margin-top:8px">${cell(t,116.3,num(t,118.1,.6,104),'إطار',118.1)}${cell(t,118.5,num(t,119.2,.5,26),'يوم',119.2)}</div>`),
 card(123,131.95,t=>`<div class=row><div class=chip style="${on(t,123.1)}">الجزء الأول<small style="${on(t,124.6)}">30 حزب</small><small style="${on(t,125.5)}">البقرة ← الكهف</small></div>${t>=126.6?`<div class=chip style="${on(t,126.7)}">الجزء الثاني<small style="${on(t,128.4)}">30 حزب</small><small style="${on(t,129.9)}">الكهف ← الناس</small></div>`:''}</div>`)];window.CARDS=CARDS;
-let last='';
+const HOOK={s:-1,e:4.25,w:[['باش',0,.1],['تحفظ',.1,.3],['القرآن',.3,.8],['أصعب',.8,1.3],['حاجة',1.3,1.6],['تواجهك',1.6,2.1]]};
 window.draw=async t=>{
  const st=srcT(t),[z,x,y]=cam(t),im=$('in');im.src=fr(st);im.style.transform=`translate(${x}px,${y}px) scale(${z})`;
  const tr=TR.find(r=>t>=r[2]&&t<r[2]+r[3]);$('flip').style.display=tr&&tr[4]=='f'?'':'none';$('whip').style.display=tr&&tr[4]=='w'?'':'none';$('shade').style.opacity=0;$('vid').style.filter='';$('vid').style.transform='';
@@ -83,8 +83,8 @@ window.draw=async t=>{
   $('vid').style.transform=`translateX(${(p-1)*1080}px)`;$('vid').style.filter='url(#mb)'}
  const c=CARDS.find(c=>t>=c.a&&t<c.b);
  if(c){const i=eo(P(t,c.a,.45)),o=P(t,c.b-.22,.22)*(c.b<131.9);$('top').innerHTML=`<div class=card style="opacity:${cl(i*2)*(1-o)};transform:rotateX(${(1-i)*75}deg) translateY(${o*50}px)">${c.h(t)}</div>`}else $('top').innerHTML='';
- const q=null;
- if(q){const e=eo(P(t,q.s,.18));let k=-1;q.w.forEach((w,i)=>{if(t>=w[1]-.04)k=i});$('cap').innerHTML=`<div style="transform:scale(${.93+.07*e});opacity:${.4+.6*e}">${q.w.map((w,i)=>`<span class="${i==k?'on':''}">${w[0]}</span>`).join('')}</div>`}else $('cap').innerHTML='';
+ const q=t<4.25?HOOK:null;
+ if(q){const e=1-P(t,q.e-.22,.22);let k=-1;q.w.forEach((w,i)=>{if(t>=w[1]-.04)k=i});if(t>2.3)k=-1;$('cap').innerHTML=`<div style="transform:scale(${.93+.07*e});opacity:${e}">${q.w.map((w,i)=>`<span class="${i==k?'on':''}">${w[0]}</span>${i==2?'<b style="flex-basis:100%"></b>':''}`).join('')}</div>`}else $('cap').innerHTML='';
  const urls=new Set([fr(st)]);if(tr)urls.add(fr(tr[0]));
  await Promise.all([...urls].map(u=>{const g=new Image();g.src=u;return g.decode()}));await im.decode();await document.fonts.ready}
 </script>

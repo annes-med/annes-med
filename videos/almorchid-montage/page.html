@@ -13,8 +13,8 @@
 .st>.bk{transform:rotateY(180deg);background:#f4ead2}
 .st>.sh{backface-visibility:visible;background:#000}
 #whip{inset:0;overflow:hidden}#whip div{position:absolute;inset:0;background-size:100% 100%}
-#top,#cap{direction:rtl}#top{left:60px;right:60px;top:180px;perspective:1600px}
-.card{position:absolute;left:0;right:0;top:0;background:var(--c);border:5px solid var(--g);border-radius:30px;padding:26px 34px;box-shadow:0 14px 34px rgba(6,24,43,.38);transform-origin:50% 0;text-align:center}
+#top,#cap{direction:rtl}#top{left:60px;right:60px;bottom:270px;height:0;perspective:1600px}
+.card{position:absolute;left:0;right:0;bottom:0;background:var(--c);border:5px solid var(--g);border-radius:30px;padding:26px 34px;box-shadow:0 14px 34px rgba(6,24,43,.38);transform-origin:50% 100%;text-align:center}
 .h{font-weight:900;font-size:58px;line-height:1.35}.s{font-weight:700;font-size:40px;line-height:1.4}
 .row{display:flex;gap:20px;justify-content:center;align-items:stretch}
 .chip{flex:1;border-radius:20px;background:#e9eef0;padding:16px 10px;font-weight:900;font-size:44px;line-height:1.35}
@@ -82,8 +82,8 @@ window.draw=async t=>{
   $('whip').innerHTML=`<div style="overflow:hidden;transform:translateX(${p*1080}px);filter:url(#mb)"><div style="background-image:url(${fr(tr[0])});transform-origin:0 0;transform:translate(${b}px,${c}px) scale(${a})"></div></div>`;
   $('vid').style.transform=`translateX(${(p-1)*1080}px)`;$('vid').style.filter='url(#mb)'}
  const c=CARDS.find(c=>t>=c.a&&t<c.b);
- if(c){const i=eo(P(t,c.a,.45)),o=P(t,c.b-.22,.22)*(c.b<131.9);$('top').innerHTML=`<div class=card style="opacity:${cl(i*2)*(1-o)};transform:rotateX(${(1-i)*-75}deg) translateY(${-o*50}px)">${c.h(t)}</div>`}else $('top').innerHTML='';
- const q=CAPS.find(c=>t>=c.s&&t<c.e);
+ if(c){const i=eo(P(t,c.a,.45)),o=P(t,c.b-.22,.22)*(c.b<131.9);$('top').innerHTML=`<div class=card style="opacity:${cl(i*2)*(1-o)};transform:rotateX(${(1-i)*75}deg) translateY(${o*50}px)">${c.h(t)}</div>`}else $('top').innerHTML='';
+ const q=null;
  if(q){const e=eo(P(t,q.s,.18));let k=-1;q.w.forEach((w,i)=>{if(t>=w[1]-.04)k=i});$('cap').innerHTML=`<div style="transform:scale(${.93+.07*e});opacity:${.4+.6*e}">${q.w.map((w,i)=>`<span class="${i==k?'on':''}">${w[0]}</span>`).join('')}</div>`}else $('cap').innerHTML='';
  const urls=new Set([fr(st)]);if(tr)urls.add(fr(tr[0]));
  await Promise.all([...urls].map(u=>{const g=new Image();g.src=u;return g.decode()}));await im.decode();await document.fonts.ready}

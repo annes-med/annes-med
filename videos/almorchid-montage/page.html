@@ -1,0 +1,90 @@
+<!doctype html><html lang="ar"><meta charset="utf-8"><style>
+@font-face{font-family:C;font-weight:700;src:url(cairo-latin-700-normal.woff2)}
+@font-face{font-family:C;font-weight:900;src:url(cairo-latin-900-normal.woff2)}
+@font-face{font-family:C;font-weight:700;src:url(cairo-arabic-700-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:C;font-weight:900;src:url(cairo-arabic-900-normal.woff2);unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+:root{--n:#0d2c4c;--g:#e3a82b;--c:#fbf5e6;--b:#2f7fae;--k:#3c8f4a}
+*{box-sizing:border-box}html{overflow:hidden}body{position:fixed;left:0;top:0;margin:0;width:1080px;height:1920px;overflow:hidden;background:#0d2c4c;font-family:C;color:var(--n)}
+.a{position:absolute}#vid,#out{inset:0;overflow:hidden}#in{width:1080px;height:1920px;left:0;top:0;transform-origin:0 0}
+#shade{inset:0;background:#06182b}
+#flip{inset:0;overflow:hidden;perspective:2600px;perspective-origin:50% 45%}
+.st{position:absolute;top:0;height:1920px;transform-style:preserve-3d;transform-origin:100% 50%}
+.st>i{position:absolute;inset:0 0 0 -1px;backface-visibility:hidden}
+.st>.bk{transform:rotateY(180deg);background:#f4ead2}
+.st>.sh{backface-visibility:visible;background:#000}
+#whip{inset:0;overflow:hidden}#whip div{position:absolute;inset:0;background-size:100% 100%}
+#top,#cap{direction:rtl}#top{left:60px;right:60px;top:180px;perspective:1600px}
+.card{position:absolute;left:0;right:0;top:0;background:var(--c);border:5px solid var(--g);border-radius:30px;padding:26px 34px;box-shadow:0 14px 34px rgba(6,24,43,.38);transform-origin:50% 0;text-align:center}
+.h{font-weight:900;font-size:58px;line-height:1.35}.s{font-weight:700;font-size:40px;line-height:1.4}
+.row{display:flex;gap:20px;justify-content:center;align-items:stretch}
+.chip{flex:1;border-radius:20px;background:#e9eef0;padding:16px 10px;font-weight:900;font-size:44px;line-height:1.35}
+.chip small{display:block;font-weight:700;font-size:32px}
+.big{font-weight:900;font-size:128px;line-height:1.05;direction:ltr}
+.bar{height:14px;border-radius:9px;background:#c9d3d8;margin-top:12px;overflow:hidden}.bar b{display:block;height:100%;background:var(--k)}
+#cap{left:50px;right:50px;top:1430px;height:180px;display:flex;align-items:center;justify-content:center}
+#cap>div{background:var(--n);border-radius:28px;padding:14px 26px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;box-shadow:0 10px 26px rgba(6,24,43,.4);max-width:980px}
+#cap span{font-weight:900;font-size:66px;line-height:1.5;color:#fff;padding:0 12px;border-radius:16px;white-space:nowrap}
+#cap span.on{background:var(--g);color:var(--n)}
+</style><body><div id=vid class=a><img id=in class=a></div><div id=shade class=a></div><div id=flip class=a></div><div id=whip class=a></div><div id=top class=a></div><div id=cap class=a></div>
+<svg width=0 height=0 style="position:absolute"><filter id=mb x="-30%" y="0" width="160%" height="100%"><feGaussianBlur id=gb stdDeviation="0 0"/></filter></svg>
+<script src=caps.js></script><script>
+const $=i=>document.getElementById(i),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eo=x=>1-Math.pow(1-cl(x),4),
+P=(t,a,d)=>cl((t-a)/d);
+// transitions: [out frame time, in frame time, start, duration, type]. The first group hides the old baked-in ones.
+const TR=[[7.4,8.36,7.4,.95,'f'],[19.8,20.8,19.8,.95,'f'],[26.4,27.4,26.4,.95,'f'],[31.88,32.6,31.88,.75,'w'],[35.6,35.9,35.6,.5,'w'],
+[57.3,57.3,57.3,.8,'f'],[64.7,65.35,64.7,.75,'w'],[79.4,80.45,79.4,1,'f'],[98.65,98.65,98.65,.55,'w'],[108.65,108.65,108.65,.8,'f'],[115.55,115.55,115.55,.55,'w'],[122.7,124,122.7,1,'f']];window.TR=TR;
+// camera: time, scale, focus x, focus y
+const CAM=[[0,1.42,.42,.4],[1.5,1.04,.45,.45],[7.4,1.12,.45,.45],[8.4,1.0,.5,.5],[11.3,1.04,.45,.45],[12.1,1.26,.42,.45],[14.3,1.3,.42,.45],[15.1,1.03,.5,.5],[19.8,1.1,.5,.5],[20.7,1,.5,.5],[23.8,1.1,.4,.55],[26.4,1.16,.5,.5],[27.4,1.02,.5,.5],[28.6,1.2,.45,.45],[31.9,1.26,.45,.45],[32.5,1.02,.5,.5],[35.6,1.1,.5,.5],[36,1.06,.6,.4],[37.8,1.1,.7,.35],[38.6,1.28,.75,.35],[43,1.32,.75,.35],[43.7,1.1,.6,.4],[47,1.16,.6,.4],[47.8,1.3,.75,.35],[52.7,1.34,.75,.35],[53.4,1.08,.6,.4],[57.3,1.16,.6,.4],[58.2,1.02,.5,.5],[64.7,1.14,.5,.45],[65.4,1.02,.5,.5],[69.4,1.08,.5,.45],[70.3,1.26,.45,.35],[75.9,1.32,.45,.35],[76.7,1.04,.5,.5],[79.4,1.1,.5,.5],[80.4,1,.5,.5],[82,1.04,.5,.4],[83.2,1.2,.5,.35],[86.7,1.24,.6,.4],[87.4,1.04,.5,.5],[94.7,1.1,.5,.45],[95.4,1.16,.5,.35],[98.6,1.2,.5,.35],[99.2,1.06,.5,.4],[101.2,1.12,.55,.35],[102,1.26,.55,.35],[108.6,1.3,.5,.35],[109.5,1.04,.5,.4],[111.5,1.2,.4,.35],[115.5,1.24,.4,.35],[116.1,1.04,.5,.55],[118,1.22,.5,.6],[122.7,1.26,.5,.6],[123.7,1.0,.5,.5],[127,1.08,.5,.5],[128,1.02,.5,.5],[131.9,1.14,.48,.45]];
+function cam(t){let i=0;while(i<CAM.length-2&&t>=CAM[i+1][0])i++;const a=CAM[i],b=CAM[i+1],r=P(t,a[0],b[0]-a[0]),e=(b[0]-a[0]<1.6)?io(r):r,m=k=>a[k]+(b[k]-a[k])*e;
+ const s=m(1),fx=m(2),fy=m(3);return[s,cl(540-fx*1080*s,1080-1080*s,0),cl(960-fy*1920*s,1920-1920*s,0)]}
+const fr=t=>'src/'+String(Math.min(window.NF,Math.max(1,Math.floor(t*30+1e-4)+1))).padStart(5,'0')+'.jpg';
+function srcT(t){for(const[o,i,s,d]of TR)if(t>=s&&t<i)return i;return t}
+// curling page made from nested strips, hinged on the right like an Arabic book
+const N=40,W=1080/N;let par=$('flip'),ST=[];
+for(let k=0;k<N;k++){const s=document.createElement('div');s.className='st';s.style.width=W+'px';s.style.right=(k?W:0)+'px';s.innerHTML='<i class=ft></i><i class=bk></i><i class=sh></i>';par.appendChild(s);ST.push(s);par=s}
+function flip(tr,t){const[o,,s,d]=tr,p=io(P(t,s,d)),[z,x,y]=cam(o-.001);
+ const total=p*190,curl=Math.sin(p*Math.PI)*95;
+ ST.forEach((e,k)=>{const w=k===0?total-curl*.5:0,c=curl/N;e.style.transform=`rotateY(${k===0?w:c}deg)`;const f=e.children[0];f.style.backgroundImage=`url(${fr(o)})`;f.style.backgroundSize=`${1080*z}px ${1920*z}px`;f.style.backgroundPosition=`${x-(1080-(k+1)*W)+1}px ${y}px`;
+  const a=cl((w+c*k)/90);e.children[2].style.opacity=.34*Math.sin(a*Math.PI/2)*Math.sin(p*Math.PI)});
+ $('shade').style.opacity=.5*(1-p)}
+const card=(a,b,h)=>({a,b,h});
+const on=(t,a,d=.35)=>{const e=eo(P(t,a,d));return`opacity:${cl(e*1.6)};transform:translateY(${(1-e)*26}px) scale(${.86+.14*e})`};
+const V='<svg width=40 height=40 viewBox="0 0 40 40" style="vertical-align:-6px"><path d="M6 21 L16 31 L34 9" fill="none" stroke="#3c8f4a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" pathLength=1 stroke-dasharray=1 stroke-dashoffset="%"/></svg>',tick=(t,a)=>V.replace('%',1-eo(P(t,a,.35)));
+const X='<svg width=36 height=36 viewBox="0 0 36 36" style="vertical-align:-4px"><path d="M6 6 L30 30 M30 6 L6 30" fill="none" stroke="#c23b3b" stroke-width="7" stroke-linecap="round"/></svg>';
+function frameSvg(t){ // one page split into four frames
+ let g='';for(let i=0;i<4;i++){const e=eo(P(t,22+i*.4,.45)),y=14+i*72;g+=`<g opacity="${e}" transform="translate(${(1-e)*60} 0)"><rect x="20" y="${y}" width="330" height="62" rx="8" fill="#fff" stroke="#3c8f4a" stroke-width="6"/><path d="M40 ${y+22}H330M40 ${y+42}H330" stroke="#9fb0ba" stroke-width="6" stroke-linecap="round"/><rect x="368" y="${y+6}" width="52" height="50" rx="8" fill="${i==2?'#8cc63f':'#a9d3ea'}"/></g>`}
+ return`<svg width=440 height=310 viewBox="0 0 440 310"><rect x="3" y="3" width="434" height="304" rx="14" fill="#fff" stroke="#0d2c4c" stroke-width="6"/>${g}</svg>`}
+function linkSvg(t,a,c){const e=io(P(t,a,.8)),k=eo(P(t,c,.5)),col=k>0?`rgb(${160+58*k|0},${176-101*k|0},${186-111*k|0})`:'#a0b0ba';
+ return`<svg width=430 height=300 viewBox="0 0 430 300"><g fill="#fff" stroke="#3c8f4a" stroke-width="6"><rect x="90" y="8" width="332" height="124" rx="12"/><rect x="90" y="168" width="332" height="124" rx="12"/></g><g stroke-width="9" stroke-linecap="round" stroke="#a0b0ba"><path d="M112 38H400M112 70H400M112 230H400M112 262H400"/><path d="M112 102H270" stroke="${col}"/><path d="M242 198H400" stroke="${col}"/></g><path d="M86 102 C10 102 10 198 78 198" fill="none" stroke="#e3a82b" stroke-width="9" stroke-linecap="round" pathLength=1 stroke-dasharray=1 stroke-dashoffset="${1-e}"/><path d="M62 180 L82 198 L62 216" fill="none" stroke="#e3a82b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="${cl(e*5-4)}"/></svg>`}
+const num=(t,a,d,n)=>Math.round(n*eo(P(t,a,d)));
+function step(t,n,q,a,b,c,ap){const act=t>=a&&t<b+.6,pr=P(t,a,b-a);return`<div class=chip style="${on(t,ap)};${act?'background:#0d2c4c;color:#fff':''}">${n} ${t>=c?tick(t,c):''}<small>${Math.round(q*pr)||q} مرة</small><div class=bar><b style="width:${pr*100}%"></b></div></div>`}
+const cell=(t,a,n,l,q=0)=>`<div class=chip style="${on(t,a)}"><span style="font-size:70px;line-height:1.1;display:block">${q&&t<q?'؟':n}</span><small>${l}</small></div>`;
+const CARDS=[
+card(2.1,7.3,t=>`<div class=row><div class=chip style="${on(t,2.2)}">${X} التشتت</div>${t>=4.3?`<div class=chip style="flex:1.5;${on(t,4.4)}">${X} ماكاش خطة</div>`:''}</div>`),
+card(11.45,14.5,t=>`<div class=h style="font-size:78px">المرشد المعين</div><div class=s style="${on(t,12.5)};font-size:46px">في تسهيل حفظ القرآن الكريم</div>`),
+card(15.6,19.6,t=>`<div class=row><div class=chip style="${on(t,15.7)}">${tick(t,15.9)} خطة مدروسة</div></div><div class=row style="margin-top:16px"><div class=chip style="${on(t,16.7)}">${tick(t,16.9)} برامج سهلة</div><div class=chip style="${on(t,17.7)}">${tick(t,17.9)} منظمة</div></div>`),
+card(21.4,26.3,t=>`<div class=row style="align-items:center;gap:34px">${frameSvg(t)}<div style="flex:1"><div class=h>صفحة مقسمة</div><div class=h style="color:#2c7639;${on(t,23.5)}">إلى إطارات</div></div></div>`),
+card(27.5,31.8,t=>`<div class=row style="align-items:center;gap:34px">${linkSvg(t,27.7,28.9)}<div style="flex:1"><div class=h>إطارات مترابطة</div><div class=s style="${on(t,28.2)}">بنهاية الآيات والألوان</div></div></div>`),
+card(33.9,35.75,t=>`<div class=row style="align-items:center;gap:36px"><div class=big>${num(t,34.1,.9,50)}</div><div class=h>مرة لكل إطار</div></div>`),
+card(35.85,64.6,t=>`<div class=row>${step(t,'البناء',15,37.9,46.2,46.6,35.9)}${step(t,'الترسيخ',15,47.1,52,52.2,36.5)}${step(t,'التثبيت',20,52.8,64,64.1,37.1)}</div>${t>57.5?`<div class=s style="margin-top:12px;${on(t,57.6)}">التثبيت يكون بغلق المصحف</div>`:''}`),
+card(70.5,76,t=>`<div class=row style="align-items:center;gap:34px">${linkSvg(t,71.6,72.3)}<div style="flex:1"><div class=h>ربط تلقائي</div><div class=s style="${on(t,73)}">بين كل إطار والموالي</div></div></div>`),
+card(82,88,t=>`<div class=h>شرح خطة الحفظ</div><div class=row style="margin-top:10px"><div class=chip style="${on(t,83.1)}">${tick(t,83.3)} كاملة</div><div class=chip style="${on(t,83.8)}">${tick(t,84)} مبسطة</div></div>`),
+card(94.9,98.6,t=>`<div class=h>برنامج الحفظ اليومي</div><div class=row style="align-items:center;gap:26px;${on(t,97.3)}"><div class=big>4</div><div class=h>إطارات في اليوم</div></div>`),
+card(99.5,114.2,t=>`<div class=h>سورة البقرة</div><div class=row style="margin-top:8px">${cell(t,101.4,'2','الصفحة')}${cell(t,104.1,num(t,104.1,.8,189),'إطار')}${cell(t,105.7,num(t,109.9,.6,48),'يوم',109.9)}</div>`),
+card(115.8,122.5,t=>`<div class=h>سورة الأعراف</div><div class=row style="margin-top:8px">${cell(t,116.3,num(t,118.1,.6,104),'إطار',118.1)}${cell(t,118.5,num(t,119.2,.5,26),'يوم',119.2)}</div>`),
+card(123,131.95,t=>`<div class=row><div class=chip style="${on(t,123.1)}">الجزء الأول<small style="${on(t,124.6)}">30 حزب</small><small style="${on(t,125.5)}">البقرة ← الكهف</small></div>${t>=126.6?`<div class=chip style="${on(t,126.7)}">الجزء الثاني<small style="${on(t,128.4)}">30 حزب</small><small style="${on(t,129.9)}">الكهف ← الناس</small></div>`:''}</div>`)];window.CARDS=CARDS;
+let last='';
+window.draw=async t=>{
+ const st=srcT(t),[z,x,y]=cam(t),im=$('in');im.src=fr(st);im.style.transform=`translate(${x}px,${y}px) scale(${z})`;
+ const tr=TR.find(r=>t>=r[2]&&t<r[2]+r[3]);$('flip').style.display=tr&&tr[4]=='f'?'':'none';$('whip').style.display=tr&&tr[4]=='w'?'':'none';$('shade').style.opacity=0;$('vid').style.filter='';$('vid').style.transform='';
+ if(tr&&tr[4]=='f')flip(tr,t);
+ if(tr&&tr[4]=='w'){const p=io(P(t,tr[2],tr[3])),[a,b,c]=cam(tr[0]-.001),bl=Math.sin(p*Math.PI)*42;$('gb').setAttribute('stdDeviation',bl.toFixed(1)+' 0');
+  $('whip').innerHTML=`<div style="overflow:hidden;transform:translateX(${p*1080}px);filter:url(#mb)"><div style="background-image:url(${fr(tr[0])});transform-origin:0 0;transform:translate(${b}px,${c}px) scale(${a})"></div></div>`;
+  $('vid').style.transform=`translateX(${(p-1)*1080}px)`;$('vid').style.filter='url(#mb)'}
+ const c=CARDS.find(c=>t>=c.a&&t<c.b);
+ if(c){const i=eo(P(t,c.a,.45)),o=P(t,c.b-.22,.22)*(c.b<131.9);$('top').innerHTML=`<div class=card style="opacity:${cl(i*2)*(1-o)};transform:rotateX(${(1-i)*-75}deg) translateY(${-o*50}px)">${c.h(t)}</div>`}else $('top').innerHTML='';
+ const q=CAPS.find(c=>t>=c.s&&t<c.e);
+ if(q){const e=eo(P(t,q.s,.18));let k=-1;q.w.forEach((w,i)=>{if(t>=w[1]-.04)k=i});$('cap').innerHTML=`<div style="transform:scale(${.93+.07*e});opacity:${.4+.6*e}">${q.w.map((w,i)=>`<span class="${i==k?'on':''}">${w[0]}</span>`).join('')}</div>`}else $('cap').innerHTML='';
+ const urls=new Set([fr(st)]);if(tr)urls.add(fr(tr[0]));
+ await Promise.all([...urls].map(u=>{const g=new Image();g.src=u;return g.decode()}));await im.decode();await document.fonts.ready}
+</script>

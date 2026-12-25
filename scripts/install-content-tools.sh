@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the content-creation kits that are too large to keep in this repository.
-# Usage: bash scripts/install-content-tools.sh [remotion|shotcraft|stickman|herk|openmontage|shorts|notebooklm|plugins ...]
+# Usage: bash scripts/install-content-tools.sh [remotion|shotcraft|stickman|herk|openmontage|shorts|notebooklm|plugins|hyperframes|marketing|design|cli|threejs|adskills|blender ...]
 # With no names, installs all of them in parallel. Safe to run again.
 set -euo pipefail
 
@@ -75,8 +75,55 @@ install_plugins() {
     claude plugin install "$p@$p" --scope user
   done
 }
+install_hyperframes() {
+  fetch heygen-com/hyperframes c8f5d5fd0ff649393c85dc96c7ca01f1a1b0c4ea hyperframes '/skills/' '/LICENSE'
+  local s; for s in hyperframes hyperframes-cli hyperframes-registry media-use reverse-any-video remotion-to-hyperframes slideshow; do
+    link "$DEST/hyperframes/skills/$s"
+  done
+}
+install_marketing() {
+  # Only the skills that help with content and ads; "ads" is left out because this repository has its own /ads.
+  fetch coreyhaines31/marketingskills 52e78c716af775e50b80f72025413872aa0b09b5 marketingskills '/skills/' '/LICENSE'
+  local s; for s in ad-creative copywriting copy-editing social image video content-strategy marketing-psychology offers cro; do
+    link "$DEST/marketingskills/skills/$s"
+  done
+}
+install_design() {
+  fetch anthropics/skills 719bc4d770751e89b8937629f83a2f87bcdef070 anthropic-skills '/skills/canvas-design/'
+  link "$DEST/anthropic-skills/skills/canvas-design"
+  fetch nextlevelbuilder/ui-ux-pro-max-skill e9d49eefb2d06d74e558456a66f664bd4c3e9486 ui-ux-pro-max
+  local s; for s in banner-design design ui-ux-pro-max; do link "$DEST/ui-ux-pro-max/.claude/skills/$s"; done
+}
+install_cli() {
+  # auto-editor cuts silences, edge-tts has the Algerian voices (ar-DZ), rembg removes image backgrounds.
+  [ -x "$HOME/.content-cli/bin/python3" ] || python3 -m venv "$HOME/.content-cli"
+  "$HOME/.content-cli/bin/pip" install -q 'auto-editor==31.13.0' 'edge-tts==7.4.2' 'rembg[cpu,cli]==2.0.98'
+  local t; for t in auto-editor edge-tts rembg; do ln -sfn "$HOME/.content-cli/bin/$t" "/usr/local/bin/$t"; done
+}
+install_threejs() {
+  fetch cloudai-x/threejs-skills 9dd1234d3a3bbc23be6d0d46bce63c2962b940c6 threejs-skills
+  local s d; for s in fundamentals geometry materials textures lighting animation postprocessing loaders; do
+    d=$(find "$DEST/threejs-skills" -type d -name "threejs-$s" | head -1); [ -f "$d/SKILL.md" ]; link "$d"
+  done
+}
+install_adskills() {
+  fetch iart-ai/ad-video-skills b4375b43d573c0a93257bcfbcdd907ce7d83be1d ad-video-skills '/skills/' '/LICENSE'
+  fetch iart-ai/javascript-animation-skills 096fc18e7db291ea4e00f124df5da370113156b6 javascript-animation-skills '/skills/' '/LICENSE'
+  fetch mbfinotti/advertising-skills ab1eb51a249978c9b7bd24b3d589c713a6198fd3 advertising-skills
+  fetch jwynia/agent-skills e02ec7e226a6e4f8419fd3b88a1d8e472d421b32 jwynia-skills
+  local s d; for s in ad-video-skills/ad-creative-video ad-video-skills/testimonial-video ad-video-skills/launch-video \
+      javascript-animation-skills/soundtrack advertising-skills/ugc-ad-scripts advertising-skills/ad-hook-analyzer \
+      advertising-skills/ad-creative-brief jwynia-skills/book-marketing; do
+    d=$(find "$DEST/${s%/*}" -type d -name "${s#*/}" -not -path '*/.git/*' -exec test -f {}/SKILL.md \; -print | head -1); [ -n "$d" ]; link "$d"
+  done
+}
+install_blender() {
+  # Blender as a Python module, for videos/book-blender (3D book, curling pages).
+  [ -x "$HOME/.blender-py/bin/python" ] || python3 -m venv "$HOME/.blender-py"
+  "$HOME/.blender-py/bin/pip" install -q 'bpy==5.3.1'
+}
 
-ALL=(remotion shotcraft stickman herk openmontage shorts notebooklm plugins)
+ALL=(remotion shotcraft stickman herk openmontage shorts notebooklm plugins hyperframes marketing design cli threejs adskills blender)
 [ $# -gt 0 ] || set -- "${ALL[@]}"
 for t in "$@"; do
   [[ " ${ALL[*]} " == *" $t "* ]] || { echo "Unknown tool: $t (choose from: ${ALL[*]})" >&2; exit 2; }

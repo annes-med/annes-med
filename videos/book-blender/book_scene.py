@@ -2,7 +2,8 @@
 as they turn (right-to-left book: pages flip from left to right), cinematic camera with
 shallow depth of field ending on a macro of the page.
 
-Run:  blender -b -P book_scene.py -- --out <dir> [--frames 1,60,150] [--samples 32] [--res 720x1280]
+Run:  ~/.blender-py/bin/python book_scene.py -- --out <dir> [...]      (Blender from pip)
+ or:  blender -b -P book_scene.py -- --out <dir> [--frames 1,60,150] [--samples 32] [--res 720x1280]
 """
 import bpy, math, sys, os
 from mathutils import Vector
@@ -27,7 +28,10 @@ sc = bpy.context.scene
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
 sc.cycles.samples = SAMPLES
-sc.cycles.use_denoising = False      # distro build has no OIDN; denoise in post (ffmpeg)
+try:                                 # the pip build of Blender has the OIDN denoiser, the distro build does not
+    sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"
+except TypeError:
+    sc.cycles.use_denoising = False
 sc.cycles.max_bounces = 4
 sc.render.resolution_x, sc.render.resolution_y = RW, RH
 sc.render.fps = FPS
@@ -101,7 +105,7 @@ def page_plane(name, x_sign, mat, z):
     """Subdivided page; origin on the gutter (x=0); spans x in [0, PW] * x_sign."""
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, 0))
     o = bpy.context.object; o.name = name
-    o.scale = (PW / 2, PH / 2, 1); bpy.ops.object.transform_apply(scale=True)
+    o.scale = (PW, PH, 1); bpy.ops.object.transform_apply(scale=True)
     o.location = (x_sign * PW / 2, 0, 0); bpy.ops.object.transform_apply(location=True)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.subdivide(number_cuts=30); bpy.ops.object.mode_set(mode="OBJECT")
     o.location = (0, 0, z)
@@ -109,7 +113,8 @@ def page_plane(name, x_sign, mat, z):
         for uv in o.data.uv_layers.active.data:
             pass
     o.data.materials.append(mat)
-    o.modifiers.new("solid", "SOLIDIFY").thickness = 0.0003
+    # No Solidify here: it closes the sheet into a shell with no back faces, so the reverse side
+    # would show the front image mirrored (unacceptable for Quran text).
     return o
 
 # static top pages
@@ -190,6 +195,13 @@ fill = bpy.data.lights.new("fill", "AREA"); fill.energy = 18; fill.size = 2.0
 fo = bpy.data.objects.new("fill", fill); sc.collection.objects.link(fo); fo.location = (-0.8, 0.9, 1.4)
 fo.rotation_euler = (math.radians(-40), math.radians(-30), 0)
 
+def fcurves_of(o):
+    """Blender 5 keeps an object's curves in the action's channel bags; older versions in action.fcurves."""
+    act = o.animation_data.action
+    if hasattr(act, "fcurves"):
+        return list(act.fcurves)
+    return [fc for la in act.layers for st in la.strips for cb in st.channelbags for fc in cb.fcurves]
+
 # ---------------- camera ----------------
 cam_data = bpy.data.cameras.new("cam"); cam_data.lens = 50
 cam_data.dof.use_dof = True; cam_data.dof.aperture_fstop = 2.2
@@ -211,7 +223,7 @@ for f, cl, tl, fs in KEYS:
     cam_data.dof.aperture_fstop = fs; cam_data.dof.keyframe_insert("aperture_fstop", frame=f)
 for o in (cam, target):
     if o.animation_data and o.animation_data.action:
-        for fc in o.animation_data.action.fcurves:
+        for fc in fcurves_of(o):
             for kp in fc.keyframe_points: kp.interpolation = "BEZIER"; kp.easing = "EASE_IN_OUT"
 
 # ---------------- render ----------------

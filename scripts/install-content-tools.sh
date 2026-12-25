@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the content-creation kits that are too large to keep in this repository.
-# Usage: bash scripts/install-content-tools.sh [remotion|shotcraft|stickman|herk|openmontage|shorts|notebooklm ...]
+# Usage: bash scripts/install-content-tools.sh [remotion|shotcraft|stickman|herk|openmontage|shorts|notebooklm|plugins ...]
 # With no names, installs all of them in parallel. Safe to run again.
 set -euo pipefail
 
@@ -65,8 +65,18 @@ install_notebooklm() {
   ln -sfn "$HOME/.notebooklm-skill/bin/notebooklm" /usr/local/bin/notebooklm
   ln -sfn "$HOME/.notebooklm-skill/bin/markitdown" /usr/local/bin/markitdown
 }
+install_plugins() {
+  # The plugins that .claude/settings.json enables; cloud sessions do not always install them.
+  command -v claude >/dev/null || { echo "claude is not on PATH; skipped"; return 0; }
+  local r p
+  for r in jordanrendric/claude-video-vision greensock/gsap-skills pbakaus/impeccable iart-ai/motion-skills; do
+    p=${r#*/}
+    claude plugin marketplace add "$r"
+    claude plugin install "$p@$p" --scope user
+  done
+}
 
-ALL=(remotion shotcraft stickman herk openmontage shorts notebooklm)
+ALL=(remotion shotcraft stickman herk openmontage shorts notebooklm plugins)
 [ $# -gt 0 ] || set -- "${ALL[@]}"
 for t in "$@"; do
   [[ " ${ALL[*]} " == *" $t "* ]] || { echo "Unknown tool: $t (choose from: ${ALL[*]})" >&2; exit 2; }

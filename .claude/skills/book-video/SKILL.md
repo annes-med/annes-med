@@ -30,6 +30,7 @@ HTML scenes: `node render.js OUT 30 DURATION` for every frame, or `node render.j
 ## Page and cover images
 
 - A page needs a flat, straight, full image, 1000x1400 or larger, best exported from the print PDF. Crops from angled photos leave blank corners (the current `videos/book-blender/tex/page_left.jpg` and `page_right.jpg` have them). Ask the owner for the PDF pages before a final 3D render.
+- No PDF? Send the owner `assets/capture-cards.pdf` (print at 100%, cut 4 corner cards; page 2 is the how-to, also `assets/capture-guide.png`). Then straighten the photos: `python3 scripts/flatten_page.py photo.jpg --out DIR --even-light`. It measures the page size, corrects the angle, and says which photo to retake. It cannot flatten a curled page. Look at every result before using it.
 - Cover cut-out from a photo: `rembg i photo.jpg cover.png`.
 - Use the current edition's photos. Editions differ in cover, order and number of repetitions; read the numbers off the photos, never from memory.
 

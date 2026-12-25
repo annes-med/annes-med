@@ -6,10 +6,17 @@
     },
     "youtube": {
       "command": "npx",
-      "args": ["-y", "zubeid-youtube-mcp-server@1.0.2"],
+      "args": [
+        "-y",
+        "zubeid-youtube-mcp-server@1.0.2"
+      ],
       "env": {
         "YOUTUBE_API_KEY": "${YOUTUBE_API_KEY:-}"
       }
+    },
+    "openmotion": {
+      "type": "http",
+      "url": "https://apps.open-design.ai/mcp"
     }
   }
 }

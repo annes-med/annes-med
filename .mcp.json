@@ -17,6 +17,15 @@
     "openmotion": {
       "type": "http",
       "url": "https://apps.open-design.ai/mcp"
+    },
+    "elevenlabs": {
+      "command": "uvx",
+      "args": [
+        "elevenlabs-mcp@0.12.2"
+      ],
+      "env": {
+        "ELEVENLABS_API_KEY": "${ELEVENLABS_API_KEY:-set-by-network-secret}"
+      }
     }
   }
 }

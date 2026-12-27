@@ -63,7 +63,7 @@ function Shell() {
       <View style={[styles.outer, { backgroundColor: palette.ground }]}>
         <StatusBar style={tab === 'sleep' ? 'light' : 'dark'} />
         <View style={styles.phone}>
-          {tab === 'sleep' ? <Sleep api={mixer} bottom={bottom} /> : <Today api={tasks} bottom={bottom} />}
+          {tab === 'sleep' ? <Sleep api={mixer} bottom={bottom} /> : <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
           {ringing && (
             <Tap accessibilityLabel={`غلق التنبيه: ${ringing}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
               <Bell size={22} color={palette.accent} />

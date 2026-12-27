@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { addDays, todayKey } from './dates';
+import { pruneVoices } from '../audio/voice';
+import type { Voice } from '../audio/voice-types';
 import { isWeb } from '../theme';
 import { planReminders } from './reminder-plan';
 import { syncReminders } from './reminders';
@@ -17,11 +19,12 @@ export type Task = {
   time?: string;
   /** Ring at `time`. */
   remind?: boolean;
+  voice?: Voice;
   /** Days on which the task was completed. */
   done: string[];
 };
 
-export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind'>;
+export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind' | 'voice'>;
 
 const KEY = 'tasks.v1';
 const KEEP_DAYS = 400;
@@ -56,7 +59,11 @@ export function useTasks() {
   const [opened, setOpened] = useState(0);
 
   useEffect(() => {
-    load<Task[]>(KEY).then((saved) => setTasks(saved ?? (isWeb ? samples() : [])));
+    load<Task[]>(KEY).then((saved) => {
+      setTasks(saved ?? (isWeb ? samples() : []));
+      // Recordings of deleted tasks go at the next start, so undo can still bring them back
+      if (saved) pruneVoices(new Set(saved.flatMap((t) => (t.voice ? [t.voice.id] : [])))).catch(() => {});
+    });
     // Move to the new day when midnight passes or the app is opened again
     const check = () => setToday(todayKey());
     const timer = setInterval(check, 30_000);

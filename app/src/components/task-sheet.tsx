@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Voice } from '../audio/voice-types';
 import { fullDate } from '../store/dates';
 import type { Draft, Task } from '../store/use-tasks';
 import { font, MAX_WIDTH } from '../theme';
@@ -12,8 +13,9 @@ import { Segmented } from './segmented';
 import { Surface, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
+import { VoiceField } from './voice-field';
 
-type Props = { task?: Task; day: string; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
+type Props = { task?: Task; day: string; record?: boolean; onQuiet: () => void; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
 
 /** Types the colon itself: 930 → 9:30, 1830 → 18:30. */
 const formatTime = (text: string) => {
@@ -28,7 +30,7 @@ const readTime = (text: string) => {
   return Number(h) < 24 && Number(m) < 60 ? `${h.padStart(2, '0')}:${m}` : null;
 };
 
-export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
+export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClose }: Props) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState(task?.title ?? '');
@@ -36,14 +38,16 @@ export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
   const [repeat, setRepeat] = useState<'once' | 'daily'>(task?.daily ? 'daily' : 'once');
 
   const [remind, setRemind] = useState(task?.remind ?? false);
+  const [voice, setVoice] = useState<Voice | undefined>(task?.voice);
+  const [recording, setRecording] = useState(false);
 
   const at = readTime(time);
-  const ok = title.trim().length > 0 && at !== null;
+  const ok = (title.trim().length > 0 || voice !== undefined) && at !== null && !recording;
   const submit = () => {
     if (!ok) return;
     const daily = repeat === 'daily';
     // Keep the original day unless the kind of task changed
-    onSave({ title: title.trim(), daily, date: task && task.daily === daily ? task.date : day, time: at, remind: !!at && remind });
+    onSave({ title: title.trim() || 'تسجيل صوتي', daily, date: task && task.daily === daily ? task.date : day, time: at, remind: !!at && remind, voice });
   };
   const input = [styles.input, { color: p.ink }];
 
@@ -69,7 +73,7 @@ export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
           </View>
           <Surface kind="well" radius={18}>
             <TextInput
-              autoFocus={!task}
+              autoFocus={!task && !record}
               value={title}
               onChangeText={setTitle}
               onSubmitEditing={submit}
@@ -81,6 +85,7 @@ export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
               style={input}
             />
           </Surface>
+          <VoiceField voice={voice} auto={record} onChange={setVoice} onBusy={setRecording} onQuiet={onQuiet} />
           <View style={styles.line}>
             <View style={{ flex: 1 }}>
               <Segmented

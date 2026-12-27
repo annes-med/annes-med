@@ -34,8 +34,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
+          "microphonePermission": "باش تسجل مهامك بصوتك",
+          "recordAudioAndroid": true,
           "enableBackgroundPlayback": true
         }
       ],
@@ -52,7 +52,8 @@
           "icon": "./assets/notification-icon.png",
           "color": "#CB4617"
         }
-      ]
+      ],
+      "expo-file-system"
     ],
     "scheme": "yawmi",
     "backgroundColor": "#FFFFFF"

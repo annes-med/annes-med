@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fullDate } from '../store/dates';
 import type { Draft, Task } from '../store/use-tasks';
 import { font, MAX_WIDTH } from '../theme';
-import { Trash } from './icons';
+import { Bell, Trash } from './icons';
 import { RoundButton } from './round-button';
 import { Segmented } from './segmented';
 import { Surface, surfaceStyle, usePalette } from './surface';
@@ -34,13 +35,15 @@ export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
   const [time, setTime] = useState(task?.time ?? '');
   const [repeat, setRepeat] = useState<'once' | 'daily'>(task?.daily ? 'daily' : 'once');
 
+  const [remind, setRemind] = useState(task?.remind ?? false);
+
   const at = readTime(time);
   const ok = title.trim().length > 0 && at !== null;
   const submit = () => {
     if (!ok) return;
     const daily = repeat === 'daily';
     // Keep the original day unless the kind of task changed
-    onSave({ title: title.trim(), daily, date: task && task.daily === daily ? task.date : day, time: at });
+    onSave({ title: title.trim(), daily, date: task && task.daily === daily ? task.date : day, time: at, remind: !!at && remind });
   };
   const input = [styles.input, { color: p.ink }];
 
@@ -103,9 +106,20 @@ export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
               />
             </Surface>
           </View>
-          {time !== '' && (
-            <Txt size={14} tint={at ? p.soft : p.accent}>
-              {at ? `يجيك تنبيه على ${at}` : 'اكتب الوقت هكذا: 18:30'}
+          {at && (
+            <Tap haptic accessibilityRole="switch" accessibilityLabel="نبهني في الوقت" aria-checked={remind} style={styles.remind} onPress={() => setRemind(!remind)}>
+              <Bell size={20} color={remind ? p.accent : p.soft} />
+              <Txt style={{ flex: 1 }}>{remind ? `نبهني على ${at}` : 'بلا تنبيه'}</Txt>
+              <Surface kind="well" radius={17} style={[styles.track, remind && { justifyContent: 'flex-end' }]}>
+                <Animated.View layout={LinearTransition.duration(180)} style={[surfaceStyle(p, 'raisedSmall', 13), styles.knob]}>
+                  <View style={[styles.lamp, { backgroundColor: remind ? p.accent : p.faint }]} />
+                </Animated.View>
+              </Surface>
+            </Tap>
+          )}
+          {at === null && (
+            <Txt size={14} tint={p.accent}>
+              اكتب الوقت هكذا: 18:30
             </Txt>
           )}
           <Tap style={[surfaceStyle(p, 'raisedSmall', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
@@ -125,5 +139,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   input: { width: '100%', height: 56, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 17, ...({ outlineStyle: 'none' } as object) },
   line: { flexDirection: 'row', gap: 12 },
+  remind: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  track: { width: 62, height: 34, padding: 4, flexDirection: 'row' },
+  knob: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  lamp: { width: 8, height: 8, borderRadius: 4 },
   save: { height: 54, alignItems: 'center', justifyContent: 'center' },
 });

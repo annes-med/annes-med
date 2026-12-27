@@ -208,7 +208,7 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
       </Tap>
       {task.time && (
         <View style={styles.time}>
-          {!done && !late && <Bell size={15} color={p.accent} />}
+          {task.remind && !done && !late && <Bell size={15} color={p.accent} />}
           <Txt size={15} tint={p.soft}>
             {task.time}
           </Txt>

@@ -8,8 +8,8 @@ const AHEAD_DAYS = 14;
 /** What should ring from `now` on: a repeating reminder for daily tasks, a dated one for the rest. */
 export function planReminders(tasks: Task[], today: string, now = new Date()): Reminder[] {
   const plan: Reminder[] = [];
-  for (const { title, time, daily, date, done } of tasks) {
-    if (!time) continue;
+  for (const { title, time, remind, daily, date, done } of tasks) {
+    if (!time || !remind) continue;
     if (!daily) {
       const at = dateAt(date, time);
       if (done.length === 0 && at > now) plan.push({ title, at });

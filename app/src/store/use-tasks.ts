@@ -15,11 +15,13 @@ export type Task = {
   date: string;
   /** HH:MM, optional. */
   time?: string;
+  /** Ring at `time`. */
+  remind?: boolean;
   /** Days on which the task was completed. */
   done: string[];
 };
 
-export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time'>;
+export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind'>;
 
 const KEY = 'tasks.v1';
 const KEEP_DAYS = 400;
@@ -30,7 +32,7 @@ const samples = (): Task[] => {
   const today = todayKey();
   const list: Draft[] = [
     { title: 'نشرب الما', daily: true, date: today },
-    { title: 'نمشي 20 دقيقة', daily: true, date: today, time: '18:00' },
+    { title: 'نمشي 20 دقيقة', daily: true, date: today, time: '18:00', remind: true },
     { title: 'نشري الحوايج تاع الدار', daily: false, date: today, time: '10:30' },
     { title: 'نخلص فاتورة الضو', daily: false, date: addDays(today, 2) },
   ];

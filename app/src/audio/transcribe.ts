@@ -2,6 +2,7 @@ import { fetch } from 'expo/fetch';
 import { useSyncExternalStore } from 'react';
 
 import { load, save } from '../store/storage';
+import { isWeb } from '../theme';
 import { voiceFile } from './voice';
 
 // The user's own ElevenLabs key. It is typed in the app and stays on the phone, never in the code.
@@ -22,6 +23,13 @@ const subscribe = (fn: () => void) => {
 export function saveKey(value: string) {
   set(value.trim());
   save(KEY, key);
+}
+
+// A private link ending in #key=… saves the key in this browser. The part after # is never sent to
+// the server, and it is taken out of the address straight away.
+if (isWeb && typeof location !== 'undefined' && location.hash.startsWith('#key=')) {
+  saveKey(decodeURIComponent(location.hash.slice(5)));
+  history.replaceState(null, '', location.pathname + location.search);
 }
 
 export const useWritingOn = () => useSyncExternalStore(subscribe, () => key !== '');

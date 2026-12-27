@@ -49,6 +49,8 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
     // Keep the original day unless the kind of task changed
     onSave({ title: title.trim() || 'تسجيل صوتي', daily, date: task && task.daily === daily ? task.date : day, time: at, remind: !!at && remind, voice });
   };
+  // Grows with what was said, up to five lines
+  const lines = Math.min(5, Math.max(1, Math.ceil(title.length / 32)));
   const input = [styles.input, { color: p.ink }];
 
   return (
@@ -81,12 +83,15 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
               placeholder="واش لازم تدير؟"
               placeholderTextColor={p.soft}
               accessibilityLabel="اسم المهمة"
-              maxLength={120}
+              maxLength={600}
+              multiline
+              numberOfLines={lines}
+              submitBehavior="blurAndSubmit"
               // The browser reads an empty field as left-to-right
-              style={[input, isWeb && { textAlign: 'right' }]}
+              style={[input, styles.title, { height: 32 + lines * 26 }, isWeb && { textAlign: 'right' }]}
             />
           </Surface>
-          <VoiceField voice={voice} auto={record} onChange={setVoice} onBusy={setRecording} onQuiet={onQuiet} />
+          <VoiceField voice={voice} auto={record} onChange={setVoice} onText={(said) => setTitle((now) => `${now.trim()} ${said}`.trim())} onBusy={setRecording} onQuiet={onQuiet} />
           <View style={styles.line}>
             <View style={{ flex: 1 }}>
               <Segmented
@@ -144,6 +149,7 @@ const styles = StyleSheet.create({
   sheet: { width: '100%', maxWidth: MAX_WIDTH, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, gap: 18 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   input: { width: '100%', height: 56, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 17, ...({ outlineStyle: 'none' } as object) },
+  title: { paddingVertical: 15, lineHeight: 26, textAlignVertical: 'top' },
   line: { flexDirection: 'row', gap: 12 },
   remind: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   track: { width: 62, height: 34, padding: 4, flexDirection: 'row' },

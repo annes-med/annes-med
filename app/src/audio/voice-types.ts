@@ -6,6 +6,13 @@ export type RecorderApi = {
   start: () => Promise<boolean>;
   /** The new recording's id, or null when nothing was recorded. */
   stop: () => Promise<string | null>;
+  /** Stop and keep nothing. */
+  cancel: () => Promise<void>;
+  /** How loud the voice is right now, 0 to 1. */
+  level: () => number;
 };
+
+/** Decibels below full scale to a bar height: silence is 0, a close voice is near 1. */
+export const loudness = (db: number) => Math.min(1, Math.max(0, (db + 50) / 40));
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;

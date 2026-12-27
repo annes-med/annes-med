@@ -1,0 +1,84 @@
+import { Alexandria_300Light } from '@expo-google-fonts/alexandria/300Light';
+import { Alexandria_400Regular } from '@expo-google-fonts/alexandria/400Regular';
+import { Alexandria_500Medium } from '@expo-google-fonts/alexandria/500Medium';
+import { Alexandria_700Bold } from '@expo-google-fonts/alexandria/700Bold';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { I18nManager, StyleSheet, View } from 'react-native';
+import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useMixer } from './audio/use-mixer';
+import { Calendar, Moon } from './components/icons';
+import { Segmented } from './components/segmented';
+import { PaletteContext } from './components/surface';
+import { Sleep } from './screens/sleep';
+import { Today } from './screens/today';
+import { useTasks } from './store/use-tasks';
+import { day, isWeb, MAX_WIDTH, night } from './theme';
+
+if (isWeb) {
+  document.documentElement.dir = 'rtl';
+  document.documentElement.lang = 'ar';
+} else {
+  I18nManager.allowRTL(true);
+  I18nManager.forceRTL(true);
+  // `left` and `right` in styles mean the physical sides, as they do on the web
+  I18nManager.swapLeftAndRightInRTL(false);
+}
+
+const TABS = 58;
+
+export function App() {
+  const [loaded, error] = useFonts({ Alexandria_300Light, Alexandria_400Regular, Alexandria_500Medium, Alexandria_700Bold });
+  if (!loaded && !error) return null;
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <Shell />
+    </SafeAreaProvider>
+  );
+}
+
+function Shell() {
+  const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState<'today' | 'sleep'>('today');
+  const tasks = useTasks();
+  const mixer = useMixer();
+
+  const palette = tab === 'sleep' ? night : day;
+  const bottom = TABS + insets.bottom + 26;
+
+  useEffect(() => {
+    if (isWeb) document.body.style.backgroundColor = palette.ground;
+  }, [palette]);
+
+  return (
+    <PaletteContext.Provider value={palette}>
+      <View style={[styles.outer, { backgroundColor: palette.ground }]}>
+        <StatusBar style={tab === 'sleep' ? 'light' : 'dark'} />
+        <View style={styles.phone}>
+          {tab === 'sleep' ? <Sleep api={mixer} bottom={bottom} /> : <Today api={tasks} bottom={bottom} />}
+          <View style={[styles.dock, { paddingBottom: insets.bottom + 14, backgroundColor: palette.ground }]}>
+            <Segmented
+              role="tab"
+              height={TABS}
+              size={16}
+              value={tab}
+              onChange={setTab}
+              options={[
+                { id: 'today', name: 'اليوم', icon: (c) => <Calendar size={20} color={c} /> },
+                { id: 'sleep', name: 'النوم', icon: (c) => <Moon size={20} color={c} fill={mixer.playing ? c : 'none'} /> },
+              ]}
+            />
+          </View>
+        </View>
+      </View>
+    </PaletteContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  outer: { flex: 1, alignItems: 'center' },
+  phone: { flex: 1, width: '100%', maxWidth: MAX_WIDTH },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 12 },
+});

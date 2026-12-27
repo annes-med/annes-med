@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { fullDate } from '../store/dates';
+import type { Draft, Task } from '../store/use-tasks';
+import { font, MAX_WIDTH } from '../theme';
+import { Trash } from './icons';
+import { RoundButton } from './round-button';
+import { Segmented } from './segmented';
+import { Surface, surfaceStyle, usePalette } from './surface';
+import { Tap } from './tap';
+import { Txt } from './txt';
+
+type Props = { task?: Task; day: string; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
+
+/** Types the colon itself: 930 → 9:30, 1830 → 18:30. */
+const formatTime = (text: string) => {
+  const n = text.replace(/\D/g, '').slice(0, 4);
+  return n.length < 3 ? n : `${n.slice(0, -2)}:${n.slice(-2)}`;
+};
+
+/** HH:MM, undefined when empty, null when it is not a time. */
+const readTime = (text: string) => {
+  if (!text) return undefined;
+  const [h, m = '00'] = text.split(':');
+  return Number(h) < 24 && Number(m) < 60 ? `${h.padStart(2, '0')}:${m}` : null;
+};
+
+export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
+  const p = usePalette();
+  const insets = useSafeAreaInsets();
+  const [title, setTitle] = useState(task?.title ?? '');
+  const [time, setTime] = useState(task?.time ?? '');
+  const [repeat, setRepeat] = useState<'once' | 'daily'>(task?.daily ? 'daily' : 'once');
+
+  const at = readTime(time);
+  const ok = title.trim().length > 0 && at !== null;
+  const submit = () => {
+    if (!ok) return;
+    const daily = repeat === 'daily';
+    // Keep the original day unless the kind of task changed
+    onSave({ title: title.trim(), daily, date: task && task.daily === daily ? task.date : day, time: at });
+  };
+  const input = [styles.input, { color: p.ink }];
+
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.wrap}>
+        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="غلق" onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24, backgroundColor: p.ground }]}>
+          <View style={styles.head}>
+            <View>
+              <Txt size={22} weight="medium">
+                {task ? 'تعديل المهمة' : 'مهمة جديدة'}
+              </Txt>
+              <Txt size={14} tint={p.soft}>
+                {fullDate(day)}
+              </Txt>
+            </View>
+            {task && (
+              <RoundButton label="امسح المهمة" onPress={onRemove}>
+                <Trash size={20} color={p.accent} />
+              </RoundButton>
+            )}
+          </View>
+          <Surface kind="well" radius={18}>
+            <TextInput
+              autoFocus={!task}
+              value={title}
+              onChangeText={setTitle}
+              onSubmitEditing={submit}
+              returnKeyType="done"
+              placeholder="واش لازم تدير؟"
+              placeholderTextColor={p.soft}
+              accessibilityLabel="اسم المهمة"
+              maxLength={120}
+              style={input}
+            />
+          </Surface>
+          <View style={styles.line}>
+            <View style={{ flex: 1 }}>
+              <Segmented
+                height={50}
+                options={[
+                  { id: 'once', name: 'مرة وحدة' },
+                  { id: 'daily', name: 'كل يوم' },
+                ]}
+                value={repeat}
+                onChange={setRepeat}
+              />
+            </View>
+            <Surface kind="well" radius={18} style={{ width: 104 }}>
+              <TextInput
+                value={time}
+                onChangeText={(t) => setTime(formatTime(t))}
+                onSubmitEditing={submit}
+                keyboardType="number-pad"
+                placeholder="الوقت"
+                placeholderTextColor={p.soft}
+                accessibilityLabel="الوقت، إذا كاين"
+                style={[input, { height: 50, textAlign: 'center' }]}
+              />
+            </Surface>
+          </View>
+          {at === null && (
+            <Txt size={14} tint={p.accent}>
+              اكتب الوقت هكذا: 18:30
+            </Txt>
+          )}
+          <Tap style={[surfaceStyle(p, 'raisedSmall', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
+            <Txt size={17} weight="medium" tint={ok ? p.accent : p.faint}>
+              {task ? 'سجّل' : 'زيد المهمة'}
+            </Txt>
+          </Tap>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(60,70,90,0.42)' },
+  sheet: { width: '100%', maxWidth: MAX_WIDTH, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, gap: 18 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
+  input: { width: '100%', height: 56, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 17, ...({ outlineStyle: 'none' } as object) },
+  line: { flexDirection: 'row', gap: 12 },
+  save: { height: 54, alignItems: 'center', justifyContent: 'center' },
+});

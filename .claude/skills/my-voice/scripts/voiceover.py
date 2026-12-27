@@ -10,7 +10,14 @@ import numpy as np
 HERE = Path(__file__).resolve().parent.parent / "voice"
 HOME = Path(os.environ.get("MY_VOICE_HOME", Path.home() / ".cache/my-voice"))
 SR = 24000
-STYLES = ("question", "problem", "solution", "benefit")
+# Exact words of each reference recording: the model needs them to copy the delivery.
+REF_TEXT = {
+    "question": "الصفحة تاعها في المصحف شحال؟ وشحال فيها عدد الإطارات كاملين؟ وشحال تحتاج من يوم باش تكملها؟",
+    "problem": "وعدم التنظيم، وما كاش خطة واضحة، وهذا يخليك كل مرة تقول نبدأ، ومن بعد تفشل.",
+    "solution": "بصح الحمد لله لقينا الحل في هذا الكتاب المميز، المرشد المعين، في تسهيل حفظ القرآن الكريم، اللي فيه خطة مدروسة وبرنامج سهل ومنظم.",
+    "benefit": "يعني يساعدك تحفظ خطوة بخطوة، برنامج الحفظ اليومي.",
+}
+STYLES = tuple(REF_TEXT)
 
 
 def db(x):
@@ -28,6 +35,15 @@ def trim(x):
     y[:f] *= np.linspace(0, 1, f)
     y[-g:] *= np.linspace(1, 0, g)
     return y
+
+
+def drop_leak(x):
+    """The model opens with ~0.4 s of noise, sometimes the tail of the reference's last word: start after that gap."""
+    e = db(x); quiet = e < e.max() - 24; cut = run = 0
+    for i, q in enumerate(quiet[:56]):
+        run = run + 1 if q else 0
+        if run >= 8: cut = i + 1
+    return x[max(0, cut - 3) * SR // 100:]
 
 
 def level(x):
@@ -65,7 +81,7 @@ def rise(x):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("script"); ap.add_argument("out", help=".mp3/.wav, or .mp4 with --video")
-    ap.add_argument("--video"); ap.add_argument("--takes", type=int, default=3)
+    ap.add_argument("--video"); ap.add_argument("--takes", type=int, default=2)
     ap.add_argument("--keep-audio", type=float, default=0.0, help="volume 0-1 for the video's own sound")
     a = ap.parse_args()
     lines = json.loads(Path(a.script).read_text())
@@ -73,23 +89,34 @@ def main():
         if l.setdefault("style", "question" if l["text"].rstrip().endswith("؟") else "solution") not in STYLES:
             sys.exit(f"unknown style {l['style']}: use one of {STYLES}")
 
-    import librosa, soundfile as sf, torch
-    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+    import librosa, soundfile as sf, torch, torchaudio
+    from importlib.resources import files
+    from f5_tts.infer.utils_infer import load_model, load_vocoder
+    from f5_tts.model import DiT
     from faster_whisper import WhisperModel
+    from habibi_tts.infer.utils_infer import infer_batch_process
+    from omegaconf import OmegaConf
+    from speechbrain.inference.speaker import EncoderClassifier
     torch.set_num_threads(os.cpu_count() or 4)
-    tts = ChatterboxMultilingualTTS.from_local(HOME / "model", "cpu")
+    arch = OmegaConf.load(str(files("f5_tts").joinpath("configs/F5TTS_v1_Base.yaml"))).model.arch
+    voc = load_vocoder("vocos", is_local=True, local_path=str(HOME / "model/voc"), device="cpu")
+    tts = load_model(DiT, arch, str(HOME / "model/alg/model.safetensors"), mel_spec_type="vocos",
+                     vocab_file=str(HOME / "model/alg/vocab.txt"), device="cpu")
     asr = WhisperModel(str(HOME / "whisper"), device="cpu", compute_type="int8")
-    emb = lambda w: tts.ve.embeds_from_wavs([librosa.resample(w, orig_sr=SR, target_sr=16000)], sample_rate=16000)[0]
-    me = np.mean([emb(sf.read(HERE / f"{s}.flac", dtype="float32")[0]) for s in STYLES], axis=0)
-    me /= np.linalg.norm(me)
+    spk = EncoderClassifier.from_hparams(source=str(HOME / "spk"), savedir=str(HOME / "spk-run"))
+    emb = lambda w: spk.encode_batch(torch.tensor(librosa.resample(w, orig_sr=SR, target_sr=16000))[None].float()).squeeze().numpy()
+    refs = {s: torchaudio.load(str(HERE / f"{s}.flac")) for s in STYLES}
+    unit = lambda v: v / np.linalg.norm(v)
+    me = unit(np.mean([unit(emb(r[0][0].numpy())) for r in refs.values()], axis=0))
 
     voiced = []
     for i, l in enumerate(lines):
         best = None
-        for k in range(a.takes):
+        for k in range(a.takes + (l["style"] == "question")):   # questions miss the rising end more often
             torch.manual_seed(100 * i + k + 1); t0 = time.time()
-            w = tts.generate(l["text"], language_id="ar", audio_prompt_path=str(HERE / f"{l['style']}.flac"),
-                             exaggeration=l.get("energy", 0.6), cfg_weight=0.5).squeeze().numpy()
+            w = next(infer_batch_process(refs[l["style"]], REF_TEXT[l["style"]] + " ", [l["text"]], tts, voc, progress=None,
+                                         nfe_step=24, speed=l.get("speed", 0.88), device="cpu"))[0].astype("float32")
+            w = drop_leak(w)
             w = trim(w)
             heard = " ".join(s.text for s in asr.transcribe(librosa.resample(w, orig_sr=SR, target_sr=16000), language="ar", beam_size=3)[0])
             v = emb(w); sim = float(v @ me / np.linalg.norm(v)); err = cer(l["text"], heard); up = rise(w)
@@ -97,7 +124,10 @@ def main():
             print(f"line {i+1} take {k+1}: {len(w)/SR:.1f}s sim {sim:.2f} err {err:.2f} rise {up:+.1f} ({time.time()-t0:.0f}s) {heard}", flush=True)
             if best is None or score > best[0]: best = (score, w, err)
         if best[2] > 0.2: print(f"WARNING line {i+1}: check the words, error {best[2]:.2f}")
-        voiced.append(level(best[1]))
+        voiced.append(best[1])
+
+    from unify import unify
+    voiced = [level(x) for x in unify(voiced)]
 
     # Real pauses and breaths from the owner's own recording sit between the lines.
     ref = sf.read(HERE / "solution.flac")[0]; g = 0.08 / np.sqrt((ref[np.abs(ref) > 0.02] ** 2).mean())

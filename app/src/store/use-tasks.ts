@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { addDays, todayKey } from './dates';
+import { isWeb } from '../theme';
+import { planReminders } from './reminder-plan';
+import { syncReminders } from './reminders';
 import { load, save } from './storage';
 
 export type Task = {
@@ -22,6 +25,7 @@ const KEY = 'tasks.v1';
 const KEEP_DAYS = 400;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+/** Example tasks, for the web preview only. */
 const samples = (): Task[] => {
   const today = todayKey();
   const list: Draft[] = [
@@ -46,13 +50,18 @@ export function streak(t: Task, today: string) {
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [today, setToday] = useState(todayKey());
+  const [remindersBlocked, setRemindersBlocked] = useState(false);
+  const [opened, setOpened] = useState(0);
 
   useEffect(() => {
-    load<Task[]>(KEY).then((saved) => setTasks(saved ?? samples()));
+    load<Task[]>(KEY).then((saved) => setTasks(saved ?? (isWeb ? samples() : [])));
     // Move to the new day when midnight passes or the app is opened again
     const check = () => setToday(todayKey());
     const timer = setInterval(check, 30_000);
-    const sub = AppState.addEventListener('change', check);
+    const sub = AppState.addEventListener('change', (state) => {
+      check();
+      if (state === 'active') setOpened((n) => n + 1);
+    });
     return () => {
       clearInterval(timer);
       sub.remove();
@@ -62,6 +71,14 @@ export function useTasks() {
   useEffect(() => {
     if (tasks) save(KEY, tasks);
   }, [tasks]);
+
+  // Also when the app is opened again: the permission or the dates ahead may have changed
+  useEffect(() => {
+    if (!tasks) return;
+    syncReminders(planReminders(tasks, today))
+      .then((allowed) => setRemindersBlocked(!allowed))
+      .catch((error) => console.warn('reminders', error));
+  }, [tasks, today, opened]);
 
   const update = useCallback((fn: (list: Task[]) => Task[]) => setTasks((list) => fn(list ?? [])), []);
 
@@ -108,7 +125,7 @@ export function useTasks() {
     return count;
   }, [tasks, today]);
 
-  return { ready: tasks !== null, tasks: tasks ?? [], today, marks, forDay, toggle, put, remove, restore };
+  return { ready: tasks !== null, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, toggle, put, remove, restore };
 }
 
 export type TasksApi = ReturnType<typeof useTasks>;

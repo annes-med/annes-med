@@ -22,6 +22,7 @@ export const soundIcon: Record<SoundId, typeof Wind> = {
   brown: AudioLines,
 };
 
+export { default as Bell } from 'lucide-react-native/icons/bell';
 export { default as Calendar } from 'lucide-react-native/icons/calendar-days';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as Left } from 'lucide-react-native/icons/chevron-left';

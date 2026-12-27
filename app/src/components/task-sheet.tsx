@@ -103,9 +103,9 @@ export function TaskSheet({ task, day, onSave, onRemove, onClose }: Props) {
               />
             </Surface>
           </View>
-          {at === null && (
-            <Txt size={14} tint={p.accent}>
-              اكتب الوقت هكذا: 18:30
+          {time !== '' && (
+            <Txt size={14} tint={at ? p.soft : p.accent}>
+              {at ? `يجيك تنبيه على ${at}` : 'اكتب الوقت هكذا: 18:30'}
             </Txt>
           )}
           <Tap style={[surfaceStyle(p, 'raisedSmall', 27), styles.save]} disabled={!ok} haptic onPress={submit}>

@@ -41,3 +41,9 @@ export function monthGrid(key: string): string[][] {
   } while (day.slice(0, 7) === key.slice(0, 7));
   return weeks;
 }
+
+export function dateAt(key: string, time: string) {
+  const [y, m, d] = key.split('-').map(Number);
+  const [h, min] = time.split(':').map(Number);
+  return new Date(y, m - 1, d, h, min);
+}

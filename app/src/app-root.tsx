@@ -9,11 +9,14 @@ import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMixer } from './audio/use-mixer';
-import { Calendar, Moon } from './components/icons';
+import { Bell, Calendar, Moon } from './components/icons';
 import { Segmented } from './components/segmented';
-import { PaletteContext } from './components/surface';
+import { PaletteContext, surfaceStyle } from './components/surface';
+import { Tap } from './components/tap';
+import { Txt } from './components/txt';
 import { Sleep } from './screens/sleep';
 import { Today } from './screens/today';
+import { onRing } from './store/reminders';
 import { useTasks } from './store/use-tasks';
 import { day, isWeb, MAX_WIDTH, night } from './theme';
 
@@ -45,6 +48,9 @@ function Shell() {
   const tasks = useTasks();
   const mixer = useMixer();
 
+  const [ringing, setRinging] = useState<string | null>(null);
+  useEffect(() => onRing(setRinging), []);
+
   const palette = tab === 'sleep' ? night : day;
   const bottom = TABS + insets.bottom + 26;
 
@@ -58,6 +64,17 @@ function Shell() {
         <StatusBar style={tab === 'sleep' ? 'light' : 'dark'} />
         <View style={styles.phone}>
           {tab === 'sleep' ? <Sleep api={mixer} bottom={bottom} /> : <Today api={tasks} bottom={bottom} />}
+          {ringing && (
+            <Tap accessibilityLabel={`غلق التنبيه: ${ringing}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
+              <Bell size={22} color={palette.accent} />
+              <View style={{ flex: 1 }} accessibilityLiveRegion="assertive">
+                <Txt weight="medium">{ringing}</Txt>
+                <Txt size={14} tint={palette.soft}>
+                  حان وقت المهمة
+                </Txt>
+              </View>
+            </Tap>
+          )}
           <View style={[styles.dock, { paddingBottom: insets.bottom + 14, backgroundColor: palette.ground }]}>
             <Segmented
               role="tab"
@@ -80,5 +97,6 @@ function Shell() {
 const styles = StyleSheet.create({
   outer: { flex: 1, alignItems: 'center' },
   phone: { flex: 1, width: '100%', maxWidth: MAX_WIDTH },
+  ring: { position: 'absolute', left: 18, right: 18, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 14 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 12 },
 });

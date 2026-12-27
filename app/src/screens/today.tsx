@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Calendar } from '../components/calendar';
-import { Back, Check, Left, Plus, Right, Trash } from '../components/icons';
+import { Back, Bell, Check, Left, Plus, Right, Trash } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Surface, surfaceStyle, usePalette } from '../components/surface';
@@ -12,6 +12,7 @@ import { Tap } from '../components/tap';
 import { TaskSheet } from '../components/task-sheet';
 import { Txt } from '../components/txt';
 import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/dates';
+import { openSettings } from '../store/reminders';
 import { streak, type Task, type TasksApi } from '../store/use-tasks';
 
 const summary = (left: number, total: number) => {
@@ -109,6 +110,15 @@ export function Today({ api, bottom }: { api: TasksApi; bottom: number }) {
           </View>
         </Surface>
 
+        {api.remindersBlocked && (
+          <Tap style={[surfaceStyle(p, 'raisedSmall', 22), styles.blocked]} onPress={openSettings}>
+            <Bell size={20} color={p.accent} />
+            <Txt size={15} style={{ flex: 1 }}>
+              التنبيهات محبوسة في الهاتف. اضغط هنا وشعلها من الإعدادات.
+            </Txt>
+          </Tap>
+        )}
+
         <View style={styles.list}>
           {list.map((task) => (
             <Row key={task.id} task={task} day={day} today={today} onToggle={() => api.toggle(task.id, day)} onEdit={() => setSheet({ task })} onRemove={() => remove(task)} />
@@ -197,9 +207,12 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
         )}
       </Tap>
       {task.time && (
-        <Txt size={15} tint={p.soft}>
-          {task.time}
-        </Txt>
+        <View style={styles.time}>
+          {!done && !late && <Bell size={15} color={p.accent} />}
+          <Txt size={15} tint={p.soft}>
+            {task.time}
+          </Txt>
+        </View>
       )}
       {done && (
         <Animated.View entering={FadeIn.duration(180)}>
@@ -225,6 +238,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, gap: 14 },
   check: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, minHeight: 46, justifyContent: 'center', alignItems: 'flex-start' },
+  time: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  blocked: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 24, marginTop: 24, paddingHorizontal: 18, paddingVertical: 12 },
   trash: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', left: 24, right: 24, height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
   undo: { height: 48, justifyContent: 'center', paddingHorizontal: 8 },

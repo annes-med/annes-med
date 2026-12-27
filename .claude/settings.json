@@ -3,7 +3,8 @@
     "claude-video-vision@claude-video-vision": true,
     "gsap-skills@gsap-skills": true,
     "impeccable@impeccable": true,
-    "motion-skills@motion-skills": true
+    "motion-skills@motion-skills": true,
+    "token-optimizer@alexgreensh-token-optimizer": true
   },
   "extraKnownMarketplaces": {
     "claude-video-vision": {
@@ -29,10 +30,30 @@
         "source": "github",
         "repo": "iart-ai/motion-skills"
       }
+    },
+    "alexgreensh-token-optimizer": {
+      "source": {
+        "source": "github",
+        "repo": "alexgreensh/token-optimizer"
+      }
     }
   },
   "env": {
     "HYPERFRAMES_NO_TELEMETRY": "1",
     "DO_NOT_TRACK": "1"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rtk >/dev/null 2>&1 || exit 0; rtk hook claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

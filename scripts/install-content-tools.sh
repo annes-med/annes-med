@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the content-creation kits that are too large to keep in this repository.
-# Usage: bash scripts/install-content-tools.sh [remotion|shotcraft|stickman|herk|openmontage|shorts|notebooklm|plugins|hyperframes|marketing|design|cli|threejs|adskills|blender ...]
+# Usage: bash scripts/install-content-tools.sh [remotion|shotcraft|stickman|herk|openmontage|shorts|notebooklm|plugins|hyperframes|marketing|design|cli|threejs|adskills|blender|rtk|headroom ...]
 # With no names, installs all of them in parallel. Safe to run again.
 set -euo pipefail
 
@@ -74,6 +74,8 @@ install_plugins() {
     claude plugin marketplace add "$r"
     claude plugin install "$p@$p" --scope user
   done
+  claude plugin marketplace add alexgreensh/token-optimizer
+  claude plugin install token-optimizer@alexgreensh-token-optimizer --scope user
 }
 install_hyperframes() {
   fetch heygen-com/hyperframes c8f5d5fd0ff649393c85dc96c7ca01f1a1b0c4ea hyperframes '/skills/' '/LICENSE'
@@ -122,8 +124,22 @@ install_blender() {
   [ -x "$HOME/.blender-py/bin/python" ] || python3 -m venv "$HOME/.blender-py"
   "$HOME/.blender-py/bin/pip" install -q 'bpy==5.3.1'
 }
+install_rtk() {
+  # Shortens command output before Claude reads it; the hook is in .claude/settings.json.
+  # Built from source (Apache-2.0 edition) with light optimisation, to finish within the setup time limit.
+  command -v rtk >/dev/null && return 0
+  fetch rtk-ai/rtk 71ee8894753c3069f1d7170af8018e20cae2e998 rtk
+  (cd "$DEST/rtk" && CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=256 \
+    CARGO_PROFILE_RELEASE_OPT_LEVEL=1 cargo build --release --locked --no-default-features)
+  install -m 755 "$DEST/rtk/target/release/rtk" /usr/local/bin/rtk
+  rm -rf "$DEST/rtk/target"
+}
+install_headroom() {
+  # Downloads the packages now, so the headroom server in .mcp.json starts quickly.
+  uvx --python 3.13 --from 'headroom-ai[mcp]==0.46.0' headroom --version
+}
 
-ALL=(remotion shotcraft stickman herk openmontage shorts notebooklm plugins hyperframes marketing design cli threejs adskills blender)
+ALL=(remotion shotcraft stickman herk openmontage shorts notebooklm plugins hyperframes marketing design cli threejs adskills blender rtk headroom)
 [ $# -gt 0 ] || set -- "${ALL[@]}"
 for t in "$@"; do
   [[ " ${ALL[*]} " == *" $t "* ]] || { echo "Unknown tool: $t (choose from: ${ALL[*]})" >&2; exit 2; }

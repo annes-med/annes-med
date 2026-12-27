@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PRESETS, SOUNDS, type Mix } from '../audio/sounds';
 import type { MixerApi } from '../audio/use-mixer';
-import { Pause, Play, soundIcon } from '../components/icons';
+import { Minus, Pause, Play, Plus, soundIcon } from '../components/icons';
 import { NightScene } from '../components/night-scene';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
@@ -17,9 +17,21 @@ const SCENE = 210;
 const NOTHING: Mix = {};
 const TIMES = [15, 30, 45, 60, 90, 0].map((m) => ({ id: m, name: m ? String(m) : '∞', label: m ? `${m} دقيقة` : 'بلا توقف' }));
 
+const STEP = 5;
+const LONGEST = 600;
+
 const same = (a: Mix, b: Mix) => {
   const ids = Object.keys(b);
   return ids.length === Object.keys(a).length && ids.every((id) => id in a);
+};
+
+const duration = (m: number) => {
+  if (m === 0) return 'بلا توقف';
+  if (m < 60) return `${m} دقيقة`;
+  const rest = m % 60;
+  const hours = Math.floor(m / 60);
+  const name = hours === 1 ? 'ساعة' : hours === 2 ? 'ساعتين' : `${hours} سوايع`;
+  return rest ? `${name} و ${rest} د` : name;
 };
 
 export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
@@ -41,7 +53,7 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
               {active.length ? active.map((s) => s.name).join(' و ') : 'أصوات النوم'}
             </Txt>
             <Txt size={15} tint={p.soft}>
-              {!active.length ? 'اختار صوت، ولا اخلط بزاف' : !playing ? 'موقّف' : api.minutesLeft ? `يسكت بعد ${api.minutesLeft} د` : 'بلا توقف'}
+              {!active.length ? 'اختار صوت، ولا اخلط بزاف' : !playing ? 'موقّف' : api.minutesLeft ? `يسكت بعد ${duration(api.minutesLeft)}` : 'بلا توقف'}
             </Txt>
           </View>
           <RoundButton size={60} disabled={!active.length} label={playing ? 'توقيف' : 'تشغيل'} onPress={playing ? api.pause : api.play}>
@@ -92,7 +104,18 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
         )}
 
         <View>
-          <Heading>يسكت وحدو بعد (دقايق)</Heading>
+          <Heading>يسكت وحدو بعد</Heading>
+          <View style={styles.stepper}>
+            <RoundButton size={54} label="زيد 5 دقايق" disabled={api.minutes >= LONGEST} onPress={() => api.chooseMinutes(api.minutes + STEP)}>
+              <Plus size={22} color={p.accent} />
+            </RoundButton>
+            <Txt size={26} weight="medium" accessibilityLiveRegion="polite" style={styles.minutes}>
+              {duration(api.minutes)}
+            </Txt>
+            <RoundButton size={54} label="نقص 5 دقايق" disabled={api.minutes <= STEP} onPress={() => api.chooseMinutes(api.minutes - STEP)}>
+              <Minus size={22} color={api.minutes <= STEP ? p.faint : p.accent} />
+            </RoundButton>
+          </View>
           <Segmented height={50} options={TIMES} value={api.minutes} onChange={api.chooseMinutes} />
         </View>
 
@@ -134,6 +157,8 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 22, paddingTop: 28, gap: 30 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
   tile: { width: '30%', height: 92, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  minutes: { flex: 1, textAlign: 'center' },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
   preset: { width: '47.5%', height: 54, alignItems: 'center', justifyContent: 'center' },
 });

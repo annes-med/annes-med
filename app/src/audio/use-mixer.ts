@@ -6,12 +6,14 @@ import type { Mix, SoundId } from './sounds';
 
 const KEY = 'mixer.v1';
 const FADE_MS = 60_000;
+const HOUR = 3_600_000;
 
 type Saved = { mix: Mix; minutes: number };
 
 export function useMixer() {
   const [mix, setMix] = useState<Mix>({});
   const [playing, setPlaying] = useState(false);
+  const [held, setHeld] = useState(false); // paused by a call or from the lock screen
   const [minutes, setMinutes] = useState(45); // 0 = no timer
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -38,6 +40,7 @@ export function useMixer() {
       setNow(Date.now());
       if (left <= 0) {
         setPlaying(false);
+        setHeld(false);
         setEndsAt(null);
         engine.sync(new Map());
         return;
@@ -48,18 +51,27 @@ export function useMixer() {
       engine.sync(new Map(on.map(([id, v]) => [id, v * v * master])));
     };
     engine.onTick = () => endsAt !== null && apply();
-    engine.onExternalPause = () => setPlaying(false);
+    engine.onHold = setHeld;
     apply();
   }, [mix, playing, endsAt]);
+
+  useEffect(() => {
+    if (!playing) return;
+    engine.stayAwake(endsAt === null ? 12 * HOUR : endsAt - Date.now() + FADE_MS);
+    return () => engine.letSleep();
+  }, [playing, endsAt]);
 
   const startTimer = (m: number) => setEndsAt(m ? Date.now() + m * 60_000 : null);
 
   const play = useCallback(() => {
+    engine.resume();
+    setHeld(false);
     setPlaying(true);
     startTimer(minutes);
   }, [minutes]);
 
   const pause = useCallback(() => {
+    setHeld(false);
     setPlaying(false);
     setEndsAt(null);
   }, []);
@@ -71,10 +83,10 @@ export function useMixer() {
       if (adding) next[id] = 0.6;
       else delete next[id];
       setMix(next);
-      if (adding && !playing) play();
+      if (adding && (!playing || held)) play();
       if (Object.keys(next).length === 0) pause();
     },
-    [mix, playing, play, pause],
+    [mix, playing, held, play, pause],
   );
 
   const setVolume = useCallback((id: SoundId, v: number) => setMix((m) => ({ ...m, [id]: v })), []);
@@ -82,9 +94,9 @@ export function useMixer() {
   const applyPreset = useCallback(
     (preset: Mix) => {
       setMix(preset);
-      if (!playing) play();
+      if (!playing || held) play();
     },
-    [playing, play],
+    [playing, held, play],
   );
 
   const chooseMinutes = useCallback(
@@ -97,7 +109,7 @@ export function useMixer() {
 
   const minutesLeft = endsAt === null ? null : Math.max(1, Math.ceil((endsAt - now) / 60_000));
 
-  return { mix, playing, minutes, minutesLeft, toggleSound, setVolume, applyPreset, chooseMinutes, play, pause };
+  return { mix, playing: playing && !held, minutes, minutesLeft, toggleSound, setVolume, applyPreset, chooseMinutes, play, pause };
 }
 
 export type MixerApi = ReturnType<typeof useMixer>;

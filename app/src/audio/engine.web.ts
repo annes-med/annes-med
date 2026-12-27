@@ -20,7 +20,10 @@ type Voice = { gain: GainNode; source?: AudioBufferSourceNode };
 /** Browser preview playback, with the same interface as engine.ts. */
 class Engine {
   onTick: () => void = () => {};
-  onExternalPause: () => void = () => {};
+  onHold: (held: boolean) => void = () => {};
+  resume() {}
+  stayAwake(_ms: number) {}
+  letSleep() {}
 
   private ctx: AudioContext | null = null;
   private voices = new Map<SoundId, Voice>();

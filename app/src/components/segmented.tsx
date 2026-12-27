@@ -16,7 +16,8 @@ const PAD = 4;
 export function Segmented<T extends string | number>({ options, value, onChange, height = 46, size = 15, role = 'radio' }: Props<T>) {
   const p = usePalette();
   const [width, setWidth] = useState(0);
-  const index = Math.max(0, options.findIndex((o) => o.id === value));
+  const found = options.findIndex((o) => o.id === value);
+  const index = Math.max(0, found);
   const cell = (width - PAD * 2) / options.length;
   const at = useSharedValue(index);
 
@@ -32,7 +33,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
       style={{ height, padding: PAD, flexDirection: 'row' }}
       accessibilityRole={role === 'tab' ? 'tablist' : 'radiogroup'}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 && (
+      {width > 0 && found >= 0 && (
         <Animated.View
           pointerEvents="none"
           style={[surfaceStyle(p, 'raisedSmall', (height - PAD * 2) / 2), styles.key, { width: cell, height: height - PAD * 2 }, slide]}

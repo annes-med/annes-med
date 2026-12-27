@@ -27,6 +27,7 @@ export { default as Calendar } from 'lucide-react-native/icons/calendar-days';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as Left } from 'lucide-react-native/icons/chevron-left';
 export { default as Right } from 'lucide-react-native/icons/chevron-right';
+export { default as Minus } from 'lucide-react-native/icons/minus';
 export { default as Moon } from 'lucide-react-native/icons/moon';
 export { default as Pause } from 'lucide-react-native/icons/pause';
 export { default as Play } from 'lucide-react-native/icons/play';

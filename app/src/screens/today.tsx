@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Calendar } from '../components/calendar';
-import { Back, Check, Left, Plus, Right } from '../components/icons';
+import { Back, Check, Left, Plus, Right, Trash } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Surface, surfaceStyle, usePalette } from '../components/surface';
@@ -34,6 +34,10 @@ export function Today({ api, bottom }: { api: TasksApi; bottom: number }) {
   const select = (d: string) => setPicked(d === today ? null : d);
   const jump = (n: number) => select(view === 'month' ? addMonths(day, n) : addDays(day, n * 7));
   const list = api.forDay(day);
+  const remove = (task: Task) => {
+    setRemoved({ task, index: api.tasks.findIndex((t) => t.id === task.id) });
+    api.remove(task.id);
+  };
   const left = list.filter((t) => !t.done.includes(day)).length;
 
   useEffect(() => {
@@ -107,7 +111,7 @@ export function Today({ api, bottom }: { api: TasksApi; bottom: number }) {
 
         <View style={styles.list}>
           {list.map((task) => (
-            <Row key={task.id} task={task} day={day} today={today} onToggle={() => api.toggle(task.id, day)} onEdit={() => setSheet({ task })} />
+            <Row key={task.id} task={task} day={day} today={today} onToggle={() => api.toggle(task.id, day)} onEdit={() => setSheet({ task })} onRemove={() => remove(task)} />
           ))}
           {api.ready && list.length === 0 && (
             <Txt tint={p.soft} style={{ textAlign: 'center', paddingTop: 14 }}>
@@ -120,7 +124,7 @@ export function Today({ api, bottom }: { api: TasksApi; bottom: number }) {
       {removed && (
         <Animated.View entering={FadeIn} exiting={FadeOut} style={[surfaceStyle(p, 'raised', 22), styles.toast, { bottom: bottom + 14 }]}>
           <Txt size={15} numberOfLines={1} style={{ flex: 1 }}>
-            تمسحت: {removed.task.title}
+            {removed.task.daily ? 'تمسحت من كل الأيام' : 'تمسحت'}: {removed.task.title}
           </Txt>
           <Tap
             style={styles.undo}
@@ -145,9 +149,7 @@ export function Today({ api, bottom }: { api: TasksApi; bottom: number }) {
             setSheet(null);
           }}
           onRemove={() => {
-            const task = sheet.task!;
-            setRemoved({ task, index: api.tasks.findIndex((t) => t.id === task.id) });
-            api.remove(task.id);
+            remove(sheet.task!);
             setSheet(null);
           }}
         />
@@ -156,9 +158,9 @@ export function Today({ api, bottom }: { api: TasksApi; bottom: number }) {
   );
 }
 
-type RowProps = { task: Task; day: string; today: string; onToggle: () => void; onEdit: () => void };
+type RowProps = { task: Task; day: string; today: string; onToggle: () => void; onEdit: () => void; onRemove: () => void };
 
-function Row({ task, day, today, onToggle, onEdit }: RowProps) {
+function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const p = usePalette();
   const done = task.done.includes(day);
   const future = day > today;
@@ -199,6 +201,13 @@ function Row({ task, day, today, onToggle, onEdit }: RowProps) {
           {task.time}
         </Txt>
       )}
+      {done && (
+        <Animated.View entering={FadeIn.duration(180)}>
+          <Tap haptic accessibilityLabel={`امسح: ${task.title}`} style={styles.trash} onPress={onRemove}>
+            <Trash size={20} color={p.accent} />
+          </Tap>
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
@@ -216,6 +225,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, gap: 14 },
   check: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, minHeight: 46, justifyContent: 'center', alignItems: 'flex-start' },
+  trash: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
   toast: { position: 'absolute', left: 24, right: 24, height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
   undo: { height: 48, justifyContent: 'center', paddingHorizontal: 8 },
 });

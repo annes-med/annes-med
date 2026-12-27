@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Voice } from '../audio/voice-types';
 import { fullDate } from '../store/dates';
 import type { Draft, Task } from '../store/use-tasks';
-import { font, MAX_WIDTH } from '../theme';
+import { font, isWeb, MAX_WIDTH } from '../theme';
 import { Bell, Trash } from './icons';
 import { RoundButton } from './round-button';
 import { Segmented } from './segmented';
@@ -82,7 +82,8 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
               placeholderTextColor={p.soft}
               accessibilityLabel="اسم المهمة"
               maxLength={120}
-              style={input}
+              // The browser reads an empty field as left-to-right
+              style={[input, isWeb && { textAlign: 'right' }]}
             />
           </Surface>
           <VoiceField voice={voice} auto={record} onChange={setVoice} onBusy={setRecording} onQuiet={onQuiet} />

@@ -5,18 +5,17 @@ import { load, save } from './storage';
 
 // Both are public by design: nothing can be read or written without the home's secret code.
 const URL = 'https://nzwdlfbcndzqkofssawb.supabase.co';
-const PUBLISHABLE = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
+const PUBLISHABLE = 'sb_publishable_sROhzt3-d4LHTAhlN8Ffow_XO1_CsL4';
 
 export type Row = { id: string; data: Record<string, unknown>; deleted: boolean; step: number };
 export type Change = { id: string; data?: object; deleted?: boolean };
 
-const client = PUBLISHABLE ? createClient(URL, PUBLISHABLE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
+const client = createClient(URL, PUBLISHABLE, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 
 const KEY = 'home.v1';
 
 /** The home's code: from the private link (#home=…), from the phone build, or saved earlier. Never in the public code. */
 export async function homeCode(): Promise<string | null> {
-  if (!client) return null;
   if (isWeb && location.hash.startsWith('#home=')) {
     const code = decodeURIComponent(location.hash.slice(6));
     history.replaceState(null, '', location.pathname + location.search);
@@ -27,19 +26,19 @@ export async function homeCode(): Promise<string | null> {
 }
 
 export async function pull(code: string, since: number): Promise<Row[]> {
-  const { data, error } = await client!.rpc('yawmi_pull', { code, since });
+  const { data, error } = await client.rpc('yawmi_pull', { code, since });
   if (error) throw error;
   return data as Row[];
 }
 
 export async function push(code: string, items: Change[]) {
-  const { error } = await client!.rpc('yawmi_push', { code, items });
+  const { error } = await client.rpc('yawmi_push', { code, items });
   if (error) throw error;
 }
 
 /** A line between the phones that only says "something changed". */
 export function listen(code: string, onChange: () => void) {
-  const channel: RealtimeChannel = client!.channel(`home-${code.slice(0, 12)}`);
+  const channel: RealtimeChannel = client.channel(`home-${code.slice(0, 12)}`);
   let open = false;
   channel.on('broadcast', { event: 'changed' }, onChange).subscribe((status) => {
     open = status === 'SUBSCRIBED';
@@ -47,6 +46,6 @@ export function listen(code: string, onChange: () => void) {
   });
   return {
     tell: () => void (open && channel.send({ type: 'broadcast', event: 'changed', payload: {} })),
-    close: () => void client!.removeChannel(channel),
+    close: () => void client.removeChannel(channel),
   };
 }

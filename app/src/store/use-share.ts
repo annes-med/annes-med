@@ -1,16 +1,41 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { AppState } from 'react-native';
 
+import { hasVoice, packVoice, unpackVoice } from '../audio/voice';
+import { setBring } from '../audio/voice-player';
 import { ME } from '../who';
-import { homeCode, listen, pull, push } from './cloud';
-import { changesToSend, receive, type Snap } from './share-merge';
+import { getVoice, homeCode, listen, pull, push, sendVoice } from './cloud';
+import { changesToSend, isShared, receive, type Snap } from './share-merge';
 import { load, save } from './storage';
 import type { Task } from './use-tasks';
 
-type Saved = { code: string; since: number; snap: Snap };
+/** `voices`: recordings already on both sides. */
+type Saved = { code: string; since: number; snap: Snap; voices?: string[] };
 const KEY = 'share.v1';
 // The live line normally tells us at once; this catches what it misses
 const CHECK_EVERY = 15000;
+
+/** Sends our new recordings and brings the other phone's. The tasks go first. True when something was sent. */
+async function moveVoices(s: Saved, tasks: Task[]) {
+  const ids = tasks.flatMap((t) => (t.voice && isShared(t, ME) ? [t.voice.id] : []));
+  const both = new Set((s.voices ?? []).filter((id) => ids.includes(id)));
+  let sent = false;
+  for (const id of ids) {
+    if (both.has(id)) continue;
+    if (await hasVoice(id)) {
+      await sendVoice(s.code, id, await packVoice(id));
+      sent = true;
+    } else {
+      const packed = await getVoice(s.code, id);
+      if (!packed) continue; // Still on its way
+      await unpackVoice(id, packed);
+    }
+    both.add(id);
+    s.voices = [...both];
+    save(KEY, s);
+  }
+  return sent;
+}
 
 /** Keeps the shared tasks the same on both phones. Works offline: what is waiting goes out later. */
 export function useShare(tasks: Task[] | null, latest: RefObject<Task[]>, replace: (list: Task[]) => void, onNew: (added: Task[]) => void) {
@@ -49,6 +74,8 @@ export function useShare(tasks: Task[] | null, latest: RefObject<Task[]>, replac
           again.current ||= rows.length === 1000;
         }
         if (rows.length || items.length) save(KEY, s);
+        const sent = await moveVoices(s, latest.current).catch((error) => console.log('voices', error));
+        if (sent) line.current?.tell();
       } while (again.current);
     } catch (error) {
       // Offline or refused: everything stays here and is tried again
@@ -70,12 +97,17 @@ export function useShare(tasks: Task[] | null, latest: RefObject<Task[]>, replac
       if (closed) return;
       state.current = saved?.code === code ? saved : { code, since: 0, snap: {} };
       setOn(true);
+      setBring(async (id) => {
+        const packed = await getVoice(code, id);
+        if (packed) await unpackVoice(id, packed);
+      });
       line.current = listen(code, run);
       timer = setInterval(run, CHECK_EVERY);
       run();
     })();
     return () => {
       closed = true;
+      setBring(null);
       clearInterval(timer);
       sub.remove();
       line.current?.close();

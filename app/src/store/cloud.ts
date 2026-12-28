@@ -1,5 +1,6 @@
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js';
 
+import type { Packed } from '../audio/voice-types';
 import { isWeb } from '../theme';
 import { load, save } from './storage';
 
@@ -34,6 +35,18 @@ export async function pull(code: string, since: number): Promise<Row[]> {
 export async function push(code: string, items: Change[]) {
   const { error } = await client.rpc('yawmi_push', { code, items });
   if (error) throw error;
+}
+
+export async function sendVoice(code: string, voice: string, { mime, audio }: Packed) {
+  const { error } = await client.rpc('yawmi_voice_put', { code, voice, mime, audio });
+  // 23514: too long for the server. It stays on this phone only
+  if (error && error.code !== '23514') throw error;
+}
+
+export async function getVoice(code: string, voice: string): Promise<Packed | null> {
+  const { data, error } = await client.rpc('yawmi_voice_get', { code, voice });
+  if (error) throw error;
+  return (data as Packed[])[0] ?? null;
 }
 
 /** A line between the phones that only says "something changed". */

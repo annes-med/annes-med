@@ -59,3 +59,41 @@ end $$;
 
 revoke all on function public.yawmi_pull(text, bigint), public.yawmi_push(text, jsonb) from public;
 grant execute on function public.yawmi_pull(text, bigint), public.yawmi_push(text, jsonb) to anon, authenticated;
+
+-- Voice recordings of shared tasks, kept as text next to them.
+create table if not exists yawmi.voices (
+  home text not null references yawmi.homes on delete cascade,
+  id text not null check (length(id) <= 60),
+  mime text not null check (length(mime) <= 80),
+  audio text not null check (length(audio) <= 6000000),
+  at timestamptz not null default now(),
+  primary key (home, id)
+);
+alter table yawmi.voices enable row level security;
+
+create or replace function public.yawmi_voice_put(code text, voice text, mime text, audio text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not exists (select 1 from yawmi.homes h where h.home = yawmi.mark(code)) then
+    raise exception 'unknown home' using errcode = '28000';
+  end if;
+  insert into yawmi.voices values (yawmi.mark(code), voice, mime, audio) on conflict do nothing;
+  -- Forget recordings that no task has used for a day
+  delete from yawmi.voices v where v.home = yawmi.mark(code) and v.at < now() - interval '1 day'
+    and not exists (select 1 from yawmi.items i where i.home = v.home and not i.deleted and i.data->'voice'->>'id' = v.id);
+end $$;
+
+create or replace function public.yawmi_voice_get(code text, voice text)
+returns table (mime text, audio text)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not exists (select 1 from yawmi.homes h where h.home = yawmi.mark(code)) then
+    raise exception 'unknown home' using errcode = '28000';
+  end if;
+  return query select v.mime, v.audio from yawmi.voices v where v.home = yawmi.mark(code) and v.id = voice;
+end $$;
+
+revoke all on function public.yawmi_voice_put(text, text, text, text), public.yawmi_voice_get(text, text) from public;
+grant execute on function public.yawmi_voice_put(text, text, text, text), public.yawmi_voice_get(text, text) to anon, authenticated;

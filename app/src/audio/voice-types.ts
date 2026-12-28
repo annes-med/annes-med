@@ -1,6 +1,9 @@
 /** A recording kept on the phone; `id` is its file name. */
 export type Voice = { id: string; seconds: number };
 
+/** A recording on its way to the other phone, as text. */
+export type Packed = { mime: string; audio: string };
+
 export type RecorderApi = {
   /** False when the microphone is not allowed. */
   start: () => Promise<boolean>;

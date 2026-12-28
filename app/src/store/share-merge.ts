@@ -7,8 +7,8 @@ export type Snap = Record<string, string>;
 
 export const isShared = (t: Task, me: Who) => me === 'her' || !!t.by || !!t.shared;
 
-/** The part of a task both phones see. Reminders and recordings stay on their own phone. */
-const wire = (t: Task, me: Who) => ({ title: t.title, daily: t.daily, date: t.date, time: t.time ?? null, done: t.done, by: t.by ?? me });
+/** The part of a task both phones see. Reminders stay on their own phone. */
+const wire = (t: Task, me: Who) => ({ title: t.title, daily: t.daily, date: t.date, time: t.time ?? null, done: t.done, by: t.by ?? me, voice: t.voice ? { id: t.voice.id, seconds: t.voice.seconds } : null });
 const text = (t: Task, me: Who) => JSON.stringify(wire(t, me));
 
 export function changesToSend(tasks: Task[], snap: Snap, me: Who): { items: Change[]; next: Snap } {
@@ -46,6 +46,7 @@ export function receive(tasks: Task[], snap: Snap, rows: Row[], me: Who) {
       date: String(d.date),
       time: d.time ?? undefined,
       done: Array.isArray(d.done) ? d.done.map(String) : [],
+      voice: d.voice ? { id: String(d.voice.id), seconds: Number(d.voice.seconds) } : undefined,
       by: d.by === me ? undefined : d.by,
       shared: true,
     };

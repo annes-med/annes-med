@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Bell, Check, Flame, Minus, Plus } from '../components/icons';
+import { HardMoment } from '../components/hard-moment';
+import { Bell, Check, Flame, Minus, Plus, Shield, Write } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate } from '../store/dates';
 import { openSettings } from '../store/reminders';
+import { font } from '../theme';
 import { daysText, STAGES, type BeastApi } from '../store/use-beast';
 
 const RING = 236;
@@ -58,6 +60,7 @@ export function Beast({ api, bottom }: { api: BeastApi; bottom: number }) {
 function Counter({ api }: { api: BeastApi }) {
   const p = usePalette();
   const [asking, setAsking] = useState(false);
+  const [hard, setHard] = useState(false);
   const { days, goal, past, checked } = api;
 
   return (
@@ -99,6 +102,17 @@ function Counter({ api }: { api: BeastApi }) {
         <Txt size={15} tint={p.soft}>{`باقي ${daysText(goal - days)} وتوصل لـ ${goal}`}</Txt>
       </View>
 
+      <View style={{ paddingHorizontal: 24, gap: 12 }}>
+        <Tap haptic style={[surfaceStyle(p, 'raised', 30), styles.hard]} onPress={() => setHard(true)}>
+          <Shield size={22} color={p.accent} />
+          <Txt size={18} weight="medium" tint={p.accent}>
+            راني ضعيف دركا
+          </Txt>
+        </Tap>
+        <Words api={api} />
+      </View>
+      {hard && <HardMoment words={api.words} wins={api.wins} onWin={api.win} onClose={() => setHard(false)} />}
+
       <View style={styles.pair}>
         {STAGES.map(({ name, from }, i) => {
           const done = checked.includes(i);
@@ -133,6 +147,8 @@ function Counter({ api }: { api: BeastApi }) {
           {api.blocked ? 'التنبيهات محبوسة. اضغط وشعلها من الإعدادات.' : api.remind ? `نبهني على ${STAGES.map((s) => s.ring).join('، ')}` : 'بلا تنبيهات، اضغط باش تشعلها'}
         </Txt>
       </Tap>
+
+      <DaysMap api={api} />
 
       <View style={styles.pair}>
         <Stat name="أحسن مدة" value={daysText(api.best)} />
@@ -192,6 +208,78 @@ function Counter({ api }: { api: BeastApi }) {
   );
 }
 
+/** The sentence the user leaves for their hard moments. */
+function Words({ api }: { api: BeastApi }) {
+  const p = usePalette();
+  const [draft, setDraft] = useState<string | null>(null);
+  if (draft === null) {
+    return (
+      <Tap accessibilityLabel={`بدل جملتك: ${api.words}`} style={styles.words} onPress={() => setDraft(api.words)}>
+        <Txt size={15} tint={p.soft} style={{ flexShrink: 1, textAlign: 'center' }}>
+          {api.words}
+        </Txt>
+        <Write size={16} color={p.accent} />
+      </Tap>
+    );
+  }
+  const done = () => {
+    api.setWords(draft);
+    setDraft(null);
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Surface kind="well" radius={18} style={{ flex: 1 }}>
+        <TextInput
+          autoFocus
+          selectTextOnFocus
+          value={draft}
+          onChangeText={setDraft}
+          onSubmitEditing={done}
+          returnKeyType="done"
+          maxLength={140}
+          placeholder="جملة تقولها لروحك"
+          placeholderTextColor={p.soft}
+          accessibilityLabel="جملتك"
+          style={[styles.input, { color: p.ink }]}
+        />
+      </Surface>
+      <RoundButton label="احفظ الجملة" onPress={done}>
+        <Check size={20} color={p.accent} strokeWidth={2.6} />
+      </RoundButton>
+    </View>
+  );
+}
+
+/** Ninety squares, one for each day. */
+function DaysMap({ api }: { api: BeastApi }) {
+  const p = usePalette();
+  const full = api.map.filter((n) => n === STAGES.length).length;
+  const today = api.days - api.mapFrom + 1;
+  return (
+    <View style={{ paddingHorizontal: 24, gap: 12 }}>
+      <View style={styles.past}>
+        <Txt weight="medium">{api.mapFrom === 1 ? 'خريطة 90 يوم' : `من ${api.mapFrom} لـ ${api.mapFrom + 89}`}</Txt>
+        <Txt size={15} tint={p.soft}>
+          {full === 0 ? 'كمل 3 مراحل ويتلون' : `كملت ${daysText(full)}`}
+        </Txt>
+      </View>
+      <Surface kind="well" radius={24} style={styles.map}>
+        <View accessible accessibilityRole="image" accessibilityLabel={`كملت ${full} من ${api.map.length} يوم`} style={{ gap: 6 }}>
+          {Array.from({ length: 9 }, (_, row) => (
+            <View key={row} style={{ flexDirection: 'row', gap: 6 }}>
+              {api.map.slice(row * 10, row * 10 + 10).map((n, i) => (
+                <View key={i} style={[styles.square, { borderColor: row * 10 + i === today ? p.accent : 'transparent' }]}>
+                  <View style={{ ...StyleSheet.absoluteFill, borderRadius: 5, backgroundColor: n ? p.accent : p.faint, opacity: n ? n / STAGES.length : n === 0 ? 0.5 : 0.2 }} />
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      </Surface>
+    </View>
+  );
+}
+
 function Stat({ name, value }: { name: string; value: string }) {
   const p = usePalette();
   return (
@@ -232,6 +320,11 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 28 },
   ring: { width: RING, height: RING, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   pair: { flexDirection: 'row', gap: 14, paddingHorizontal: 24 },
+  hard: { height: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  words: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 44, paddingHorizontal: 8 },
+  input: { width: '100%', height: 50, paddingHorizontal: 16, fontFamily: font.regular, fontSize: 15, textAlign: 'right', ...({ outlineStyle: 'none' } as object) },
+  map: { padding: 14 },
+  square: { flex: 1, aspectRatio: 1, borderRadius: 7, borderWidth: 2, padding: 1 },
   stat: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
   stage: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14 },
   tick: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },

@@ -7,7 +7,7 @@ import { syncReminders } from './reminders';
 import { load, save } from './storage';
 
 // A day counter. Days are local YYYY-MM-DD keys.
-type Saved = { start: string; past: { start: string; end: string }[]; checks?: Record<string, number[]>; remind?: boolean };
+type Saved = { start: string; past: { start: string; end: string }[]; checks?: Record<string, number[]>; remind?: boolean; words?: string; wins?: number };
 
 /** The three parts of a day: when each one opens for ticking, and when it rings. */
 export const STAGES = [
@@ -19,6 +19,11 @@ export const STAGES = [
 const KEY = 'private.v1';
 // Ninety days first, then further for whoever gets there
 export const GOALS = [90, 180, 365];
+
+/** Shown in a hard moment until the user writes their own. */
+const WORDS = 'هذي اللحظة تفوت. ما تضيعش واش بنيت.';
+// Squares on the map; whoever passes ninety days starts a fresh map
+const MAP = 90;
 
 const between = (from: string, to: string) => Math.max(0, Math.round((dateAt(to, '12:00').getTime() - dateAt(from, '12:00').getTime()) / 86400000));
 
@@ -74,6 +79,9 @@ export function useBeast() {
 
   const days = data ? between(data.start, today) : 0;
   const checked = data?.checks?.[today] ?? [];
+  const first = Math.floor(days / MAP) * MAP;
+  /** How many stages were done on each day of the map; null for days still to come. */
+  const map = Array.from({ length: data ? MAP : 0 }, (_, i) => (first + i > days ? null : (data?.checks?.[addDays(data.start, first + i)]?.length ?? 0)));
   const earliest = data?.past.at(-1)?.end;
   return {
     ready: data !== undefined,
@@ -95,6 +103,13 @@ export function useBeast() {
     begin: () => put({ start: todayKey(), past: [] }),
     move: (n: number) => data && put({ ...data, start: addDays(data.start, n) }),
     restart: () => data && put({ ...data, start: todayKey(), checks: { ...data.checks, [today]: [] }, past: [...data.past, { start: data.start, end: todayKey() }] }),
+    map,
+    /** The number of the map's first day, counting from 1. */
+    mapFrom: first + 1,
+    words: data?.words || WORDS,
+    wins: data?.wins ?? 0,
+    setWords: (words: string) => data && put({ ...data, words: words.trim() }),
+    win: () => data && put({ ...data, wins: (data.wins ?? 0) + 1 }),
     lengthOf: between,
   };
 }

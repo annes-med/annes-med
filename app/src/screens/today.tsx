@@ -15,6 +15,7 @@ import { TaskSheet } from '../components/task-sheet';
 import { Txt } from '../components/txt';
 import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/dates';
 import { openSettings } from '../store/reminders';
+import { HERS } from '../who';
 import { streak, type Task, type TasksApi } from '../store/use-tasks';
 
 const summary = (left: number, total: number) => {
@@ -124,6 +125,12 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
           </Tap>
         )}
 
+        {HERS && api.sharing && (
+          <Txt size={14} tint={p.soft} style={{ textAlign: 'center', paddingTop: 22, paddingHorizontal: 24 }}>
+            مشتركة: كلش هنا يبان ثاني عند زوجك.
+          </Txt>
+        )}
+
         <View style={styles.list}>
           {list.map((task) => (
             <Row key={task.id} task={task} day={day} today={today} onToggle={() => api.toggle(task.id, day)} onEdit={() => setSheet({ task })} onRemove={() => remove(task)} />
@@ -159,6 +166,7 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
           task={sheet.task}
           day={day}
           record={sheet.record}
+          sharing={api.sharing}
           onQuiet={onQuiet}
           onClose={() => setSheet(null)}
           onSave={(draft) => {
@@ -183,7 +191,9 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const future = day > today;
   const run = task.daily ? streak(task, today) : 0;
   const late = !task.daily && !done && task.date < today;
-  const note = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${run} أيام ورا بعض` : 'كل يوم') : '';
+  const from = task.by === 'her' ? 'من زوجتي' : task.by === 'him' ? 'من زوجي' : !HERS && task.shared ? 'مشتركة' : '';
+  const kind = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${run} أيام ورا بعض` : 'كل يوم') : '';
+  const note = [kind, from].filter(Boolean).join('، ');
 
   return (
     <Animated.View layout={LinearTransition.duration(220)} style={styles.row}>

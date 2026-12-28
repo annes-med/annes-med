@@ -4,7 +4,7 @@ import { Alexandria_500Medium } from '@expo-google-fonts/alexandria/500Medium';
 import { Alexandria_700Bold } from '@expo-google-fonts/alexandria/700Bold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,8 +20,9 @@ import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
-import { useTasks } from './store/use-tasks';
+import { useTasks, type Task } from './store/use-tasks';
 import { day, isWeb, MAX_WIDTH, night } from './theme';
+import { HERS } from './who';
 
 if (isWeb) {
   document.documentElement.dir = 'rtl';
@@ -48,15 +49,19 @@ export function App() {
 function Shell() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<'today' | 'sleep' | 'beast'>('today');
-  const tasks = useTasks();
   const mixer = useMixer();
   const beast = useBeast();
 
   const [ringing, setRinging] = useState<Reminder | null>(null);
   useEffect(() => onRing(setRinging), []);
+  const arrived = useCallback((added: Task[]) => {
+    const last = added[added.length - 1];
+    setRinging({ title: last.title, body: HERS ? 'زادها زوجك دركا' : 'زادتها زوجتك دركا', at: new Date() });
+  }, []);
+  const tasks = useTasks(arrived);
 
   const palette = tab === 'sleep' ? night : day;
-  const bottom = TABS + insets.bottom + 26;
+  const bottom = (HERS ? 0 : TABS) + insets.bottom + 26;
 
   useEffect(() => {
     if (isWeb) document.body.style.backgroundColor = palette.ground;
@@ -81,7 +86,7 @@ function Shell() {
               </View>
             </Tap>
           )}
-          <View style={[styles.dock, { paddingBottom: insets.bottom + 14, backgroundColor: palette.ground }]}>
+          {!HERS && <View style={[styles.dock, { paddingBottom: insets.bottom + 14, backgroundColor: palette.ground }]}>
             <Segmented
               role="tab"
               height={TABS}
@@ -94,7 +99,7 @@ function Shell() {
                 { id: 'beast', name: 'كن وحشا', icon: (c) => <Flame size={20} color={c} /> },
               ]}
             />
-          </View>
+          </View>}
         </View>
       </View>
     </PaletteContext.Provider>

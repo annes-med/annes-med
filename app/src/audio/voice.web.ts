@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 
+import { HERS } from '../who';
 import { loudness, type RecorderApi } from './voice-types';
 
 // Browser preview: recordings stay in this browser's own database.
 function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('yawmi', 1);
+    const open = indexedDB.open(HERS ? 'yawmi-hers' : 'yawmi', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('voices');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {

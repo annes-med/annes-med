@@ -7,7 +7,8 @@ import type { Voice } from '../audio/voice-types';
 import { fullDate } from '../store/dates';
 import type { Draft, Task } from '../store/use-tasks';
 import { font, isWeb, MAX_WIDTH } from '../theme';
-import { Bell, Trash } from './icons';
+import { HERS } from '../who';
+import { Bell, Trash, Users } from './icons';
 import { RoundButton } from './round-button';
 import { Segmented } from './segmented';
 import { Surface, surfaceStyle, usePalette } from './surface';
@@ -15,7 +16,7 @@ import { Tap } from './tap';
 import { Txt } from './txt';
 import { VoiceField } from './voice-field';
 
-type Props = { task?: Task; day: string; record?: boolean; onQuiet: () => void; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
+type Props = { task?: Task; day: string; record?: boolean; sharing: boolean; onQuiet: () => void; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
 
 /** Types the colon itself: 930 → 9:30, 1830 → 18:30. */
 const formatTime = (text: string) => {
@@ -30,7 +31,7 @@ const readTime = (text: string) => {
   return Number(h) < 24 && Number(m) < 60 ? `${h.padStart(2, '0')}:${m}` : null;
 };
 
-export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClose }: Props) {
+export function TaskSheet({ task, day, record, sharing, onQuiet, onSave, onRemove, onClose }: Props) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState(task?.title ?? '');
@@ -38,6 +39,7 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
   const [repeat, setRepeat] = useState<'once' | 'daily'>(task?.daily ? 'daily' : 'once');
 
   const [remind, setRemind] = useState(task?.remind ?? false);
+  const [shared, setShared] = useState(task?.shared ?? false);
   const [voice, setVoice] = useState<Voice | undefined>(task?.voice);
   const [recording, setRecording] = useState(false);
 
@@ -47,7 +49,7 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
     if (!ok) return;
     const daily = repeat === 'daily';
     // Keep the original day unless the kind of task changed
-    onSave({ title: title.trim() || 'تسجيل صوتي', daily, date: task && task.daily === daily ? task.date : day, time: at, remind: !!at && remind, voice });
+    onSave({ title: title.trim() || 'تسجيل صوتي', daily, date: task && task.daily === daily ? task.date : day, time: at, remind: !!at && remind, voice, shared });
   };
   // Grows with what was said, up to five lines
   const lines = Math.min(5, Math.max(1, Math.ceil(title.length / 32)));
@@ -118,15 +120,10 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
             </Surface>
           </View>
           {at && (
-            <Tap haptic accessibilityRole="switch" accessibilityLabel="نبهني في الوقت" aria-checked={remind} style={styles.remind} onPress={() => setRemind(!remind)}>
-              <Bell size={20} color={remind ? p.accent : p.soft} />
-              <Txt style={{ flex: 1 }}>{remind ? `نبهني على ${at}` : 'بلا تنبيه'}</Txt>
-              <Surface kind="well" radius={17} style={[styles.track, remind && { justifyContent: 'flex-end' }]}>
-                <Animated.View layout={LinearTransition.duration(180)} style={[surfaceStyle(p, 'raisedSmall', 13), styles.knob]}>
-                  <View style={[styles.lamp, { backgroundColor: remind ? p.accent : p.faint }]} />
-                </Animated.View>
-              </Surface>
-            </Tap>
+            <Toggle label="نبهني في الوقت" text={remind ? `نبهني على ${at}` : 'بلا تنبيه'} icon={Bell} on={remind} onChange={setRemind} />
+          )}
+          {sharing && !HERS && !task?.by && (
+            <Toggle label="زوجتي تشوفها" text={shared ? 'زوجتي تشوفها' : 'ليا وحدي'} icon={Users} on={shared} onChange={setShared} />
           )}
           {at === null && (
             <Txt size={14} tint={p.accent}>
@@ -141,6 +138,23 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
         </View>
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+type ToggleProps = { label: string; text: string; icon: typeof Bell; on: boolean; onChange: (on: boolean) => void };
+
+function Toggle({ label, text, icon: Icon, on, onChange }: ToggleProps) {
+  const p = usePalette();
+  return (
+    <Tap haptic accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} style={styles.remind} onPress={() => onChange(!on)}>
+      <Icon size={20} color={on ? p.accent : p.soft} />
+      <Txt style={{ flex: 1 }}>{text}</Txt>
+      <Surface kind="well" radius={17} style={[styles.track, on && { justifyContent: 'flex-end' }]}>
+        <Animated.View layout={LinearTransition.duration(180)} style={[surfaceStyle(p, 'raisedSmall', 13), styles.knob]}>
+          <View style={[styles.lamp, { backgroundColor: on ? p.accent : p.faint }]} />
+        </Animated.View>
+      </Surface>
+    </Tap>
   );
 }
 

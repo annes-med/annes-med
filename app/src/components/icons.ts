@@ -37,3 +37,5 @@ export { default as Play } from 'lucide-react-native/icons/play';
 export { default as Plus } from 'lucide-react-native/icons/plus';
 export { default as Back } from 'lucide-react-native/icons/undo-2';
 export { default as Trash } from 'lucide-react-native/icons/trash-2';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as Erase } from 'lucide-react-native/icons/delete';

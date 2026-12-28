@@ -9,11 +9,12 @@ import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMixer } from './audio/use-mixer';
-import { Bell, Calendar, Moon } from './components/icons';
+import { Bell, Calendar, Lock, Moon } from './components/icons';
 import { Segmented } from './components/segmented';
 import { PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
 import { Txt } from './components/txt';
+import { Private } from './screens/private';
 import { Sleep } from './screens/sleep';
 import { Today } from './screens/today';
 import { onRing } from './store/reminders';
@@ -44,7 +45,7 @@ export function App() {
 
 function Shell() {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<'today' | 'sleep'>('today');
+  const [tab, setTab] = useState<'today' | 'sleep' | 'private'>('today');
   const tasks = useTasks();
   const mixer = useMixer();
 
@@ -63,7 +64,9 @@ function Shell() {
       <View style={[styles.outer, { backgroundColor: palette.ground }]}>
         <StatusBar style={tab === 'sleep' ? 'light' : 'dark'} />
         <View style={styles.phone}>
-          {tab === 'sleep' ? <Sleep api={mixer} bottom={bottom} /> : <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
+          {tab === 'today' && <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
+          {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
+          {tab === 'private' && <Private bottom={bottom} />}
           {ringing && (
             <Tap accessibilityLabel={`غلق التنبيه: ${ringing}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
               <Bell size={22} color={palette.accent} />
@@ -85,6 +88,7 @@ function Shell() {
               options={[
                 { id: 'today', name: 'اليوم', icon: (c) => <Calendar size={20} color={c} /> },
                 { id: 'sleep', name: 'النوم', icon: (c) => <Moon size={20} color={c} fill={mixer.playing ? c : 'none'} /> },
+                { id: 'private', name: 'عزيمة', icon: (c) => <Lock size={19} color={c} /> },
               ]}
             />
           </View>

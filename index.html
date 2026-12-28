@@ -24,13 +24,18 @@
         flex: 1;
       }
     </style>
-  </head>
+  <script>
+fetch('./index.html?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
+  const live = (t.match(/app\.js\?v=(\w+)/) || [])[1];
+  if (live && live !== '3c71bed515' && !location.search.includes(live)) location.replace('?v=' + live);
+}).catch(() => {});
+</script></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=3c71bed515" defer></script>
 </body>
 </html>

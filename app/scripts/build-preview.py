@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the web preview into ./preview: flat files with relative links, so it runs from any address."""
-import os, re, shutil, subprocess
+import hashlib, os, re, shutil, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,10 +24,18 @@ for f in (DIST / 'assets').rglob('*'):
         shutil.copy(f, OUT / 'media' / name)
 assert '"/assets/' not in js, 'an asset link was not rewritten'
 (OUT / 'app.js').write_text(js)
+version = hashlib.sha256(js.encode()).hexdigest()[:10]
 html = (DIST / 'index.html').read_text()
-html = re.sub(r'/_expo/static/js/web/[^"]+', './app.js', html)
+html = re.sub(r'/_expo/static/js/web/[^"]+', f'./app.js?v={version}', html)
 html = re.sub(r'<link rel="icon"[^>]*>', '', html)
 html = html.replace('<html lang="ar">', '<html lang="ar" dir="rtl">')
 html = html.replace('</title>', f'</title>\n    <meta name="claude:search" content="{SEARCH}">')
+# Browsers keep the page for a while: ask for the live one, and move to it when it is newer
+html = html.replace('</head>', '''<script>
+fetch('./index.html?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
+  const live = (t.match(/app\\.js\\?v=(\\w+)/) || [])[1];
+  if (live && live !== 'VERSION' && !location.search.includes(live)) location.replace('?v=' + live);
+}).catch(() => {});
+</script></head>'''.replace('VERSION', version))
 (OUT / 'index.html').write_text(html)
 print(sum(f.stat().st_size for f in OUT.rglob('*') if f.is_file()) // 1024, 'KB in', OUT)

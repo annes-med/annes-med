@@ -9,17 +9,17 @@ import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMixer } from './audio/use-mixer';
-import { Bell, Calendar, Lock, Moon } from './components/icons';
+import { Bell, Calendar, Flame, Moon } from './components/icons';
 import { Segmented } from './components/segmented';
 import { PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
 import { Txt } from './components/txt';
-import { Private } from './screens/private';
+import { Beast } from './screens/beast';
 import { Sleep } from './screens/sleep';
 import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
-import { usePrivate } from './store/use-private';
+import { useBeast } from './store/use-beast';
 import { useTasks } from './store/use-tasks';
 import { day, isWeb, MAX_WIDTH, night } from './theme';
 
@@ -47,10 +47,10 @@ export function App() {
 
 function Shell() {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<'today' | 'sleep' | 'private'>('today');
+  const [tab, setTab] = useState<'today' | 'sleep' | 'beast'>('today');
   const tasks = useTasks();
   const mixer = useMixer();
-  const secret = usePrivate();
+  const beast = useBeast();
 
   const [ringing, setRinging] = useState<Reminder | null>(null);
   useEffect(() => onRing(setRinging), []);
@@ -69,7 +69,7 @@ function Shell() {
         <View style={styles.phone}>
           {tab === 'today' && <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
           {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
-          {tab === 'private' && <Private api={secret} bottom={bottom} />}
+          {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
           {ringing && (
             <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
               <Bell size={22} color={palette.accent} />
@@ -91,7 +91,7 @@ function Shell() {
               options={[
                 { id: 'today', name: 'اليوم', icon: (c) => <Calendar size={20} color={c} /> },
                 { id: 'sleep', name: 'النوم', icon: (c) => <Moon size={20} color={c} fill={mixer.playing ? c : 'none'} /> },
-                { id: 'private', name: 'كن وحشا', icon: (c) => <Lock size={19} color={c} /> },
+                { id: 'beast', name: 'كن وحشا', icon: (c) => <Flame size={20} color={c} /> },
               ]}
             />
           </View>

@@ -1,18 +1,17 @@
-import { useEffect, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Bell, Check, Lock, Minus, Plus } from '../components/icons';
-import { PinPad } from '../components/pin-pad';
+import { Bell, Check, Flame, Minus, Plus } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate } from '../store/dates';
 import { openSettings } from '../store/reminders';
-import { daysText, STAGES, type PrivateApi } from '../store/use-private';
+import { daysText, STAGES, type BeastApi } from '../store/use-beast';
 
 const RING = 236;
 const STROKE = 9;
@@ -28,78 +27,35 @@ const cheer = (days: number) =>
   : days < 90 ? 'شهر وأكثر، راك وحش!'
   : 'وحش كامل. افتخر بروحك.';
 
-/** Locked again whenever the tab or the app is left: the open state lives only here. */
-export function Private({ api, bottom }: { api: PrivateApi; bottom: number }) {
-  const [open, setOpen] = useState(false);
+export function Beast({ api, bottom }: { api: BeastApi; bottom: number }) {
+  const p = usePalette();
   const insets = useSafeAreaInsets();
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => state !== 'active' && setOpen(false));
-    return () => sub.remove();
-  }, []);
-
   if (!api.ready) return null;
   return (
     <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 24, paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
-      {open ? <Counter api={api} onLock={() => setOpen(false)} /> : <Gate api={api} onOpen={() => setOpen(true)} />}
+      {api.started ? (
+        <Counter api={api} />
+      ) : (
+        <View style={styles.intro}>
+          <Flame size={44} color={p.accent} />
+          <Txt size={24} weight="medium" accessibilityRole="header">
+            كن وحشا
+          </Txt>
+          <Txt tint={p.soft} style={{ textAlign: 'center' }}>
+            90 يوم، وكل يوم 3 مراحل تكوشيها.
+          </Txt>
+          <Tap haptic style={[surfaceStyle(p, 'raisedSmall', 27), styles.button, { alignSelf: 'stretch' }]} onPress={api.begin}>
+            <Txt size={17} weight="medium" tint={p.accent}>
+              ابدا اليوم
+            </Txt>
+          </Tap>
+        </View>
+      )}
     </ScrollView>
   );
 }
 
-function Gate({ api, onOpen }: { api: PrivateApi; onOpen: () => void }) {
-  const p = usePalette();
-  const [first, setFirst] = useState<string | null>(null);
-  const [wrong, setWrong] = useState(0);
-  const [forgot, setForgot] = useState(false);
-
-  const enter = (pin: string) => {
-    if (api.pin) {
-      if (pin !== api.pin) {
-        setWrong((n) => n + 1);
-        return false;
-      }
-    } else if (first === null) {
-      setFirst(pin);
-      return true;
-    } else if (pin !== first) {
-      setFirst(null);
-      setWrong(1);
-      return false;
-    } else api.create(pin);
-    onOpen();
-    return true;
-  };
-
-  const title = api.pin ? (wrong ? 'الرقم غالط، عاود' : 'دخل الرقم السري') : first !== null ? 'عاود نفس الرقم' : wrong ? 'ما تشابهوش، عاود' : 'اختار رقم سري';
-
-  return (
-    <View style={styles.gate}>
-      <Lock size={30} color={p.accent} />
-      <PinPad title={title} onDone={enter} />
-      {api.pin && wrong > 0 && !forgot && (
-        <Tap style={styles.link} onPress={() => setForgot(true)}>
-          <Txt size={15} tint={p.soft}>
-            نسيت الرقم
-          </Txt>
-        </Tap>
-      )}
-      {forgot && (
-        <Confirm
-          text="باش تدير رقم جديد، يتمسح العد كامل."
-          yes="امسح وعاود"
-          onYes={() => {
-            api.wipe();
-            setForgot(false);
-            setWrong(0);
-          }}
-          onNo={() => setForgot(false)}
-        />
-      )}
-    </View>
-  );
-}
-
-function Counter({ api, onLock }: { api: PrivateApi; onLock: () => void }) {
+function Counter({ api }: { api: BeastApi }) {
   const p = usePalette();
   const [asking, setAsking] = useState(false);
   const { days, goal, past, checked } = api;
@@ -110,9 +66,7 @@ function Counter({ api, onLock }: { api: PrivateApi; onLock: () => void }) {
         <Txt size={24} weight="medium" accessibilityRole="header">
           كن وحشا
         </Txt>
-        <RoundButton label="اقفل" onPress={onLock}>
-          <Lock size={20} color={p.accent} />
-        </RoundButton>
+        <Flame size={26} color={p.accent} />
       </View>
 
       <Surface kind="raised" radius={RING / 2} style={styles.ring}>
@@ -274,8 +228,7 @@ function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes:
 }
 
 const styles = StyleSheet.create({
-  gate: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
-  link: { minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' },
+  intro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, paddingHorizontal: 40 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 28 },
   ring: { width: RING, height: RING, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   pair: { flexDirection: 'row', gap: 14, paddingHorizontal: 24 },

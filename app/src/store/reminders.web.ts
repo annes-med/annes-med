@@ -1,22 +1,22 @@
-import type { Reminder } from './reminder-plan';
+import type { Reminder, Source } from './reminder-plan';
 
 // Browser preview: reminders appear inside the page, and only while it is open.
-let plan: Reminder[] = [];
+const plans: Record<Source, Reminder[]> = { tasks: [], stages: [] };
 
-export async function syncReminders(next: Reminder[]) {
-  plan = next;
+export async function syncReminders(source: Source, next: Reminder[]) {
+  plans[source] = next;
   return true;
 }
 
 export const openSettings = () => {};
 
-export function onRing(show: (title: string) => void) {
+export function onRing(show: (reminder: Reminder) => void) {
   let last = Date.now();
   const timer = setInterval(() => {
     const now = Date.now();
-    for (const r of plan) {
+    for (const r of [...plans.tasks, ...plans.stages]) {
       const at = 'at' in r ? r.at.getTime() : new Date().setHours(r.hour, r.minute, 0, 0);
-      if (at > last && at <= now) show(r.title);
+      if (at > last && at <= now) show(r);
     }
     last = now;
   }, 1000);

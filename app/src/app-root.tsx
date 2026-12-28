@@ -17,7 +17,9 @@ import { Txt } from './components/txt';
 import { Private } from './screens/private';
 import { Sleep } from './screens/sleep';
 import { Today } from './screens/today';
+import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
+import { usePrivate } from './store/use-private';
 import { useTasks } from './store/use-tasks';
 import { day, isWeb, MAX_WIDTH, night } from './theme';
 
@@ -48,8 +50,9 @@ function Shell() {
   const [tab, setTab] = useState<'today' | 'sleep' | 'private'>('today');
   const tasks = useTasks();
   const mixer = useMixer();
+  const secret = usePrivate();
 
-  const [ringing, setRinging] = useState<string | null>(null);
+  const [ringing, setRinging] = useState<Reminder | null>(null);
   useEffect(() => onRing(setRinging), []);
 
   const palette = tab === 'sleep' ? night : day;
@@ -66,14 +69,14 @@ function Shell() {
         <View style={styles.phone}>
           {tab === 'today' && <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
           {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
-          {tab === 'private' && <Private bottom={bottom} />}
+          {tab === 'private' && <Private api={secret} bottom={bottom} />}
           {ringing && (
-            <Tap accessibilityLabel={`غلق التنبيه: ${ringing}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
+            <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
               <Bell size={22} color={palette.accent} />
               <View style={{ flex: 1 }} accessibilityLiveRegion="assertive">
-                <Txt weight="medium">{ringing}</Txt>
+                <Txt weight="medium">{ringing.title}</Txt>
                 <Txt size={14} tint={palette.soft}>
-                  حان وقت المهمة
+                  {ringing.body ?? 'حان وقت المهمة'}
                 </Txt>
               </View>
             </Tap>
@@ -88,7 +91,7 @@ function Shell() {
               options={[
                 { id: 'today', name: 'اليوم', icon: (c) => <Calendar size={20} color={c} /> },
                 { id: 'sleep', name: 'النوم', icon: (c) => <Moon size={20} color={c} fill={mixer.playing ? c : 'none'} /> },
-                { id: 'private', name: 'عزيمة', icon: (c) => <Lock size={19} color={c} /> },
+                { id: 'private', name: 'كن وحشا', icon: (c) => <Lock size={19} color={c} /> },
               ]}
             />
           </View>

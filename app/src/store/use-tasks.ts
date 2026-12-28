@@ -84,7 +84,7 @@ export function useTasks() {
   // Also when the app is opened again: the permission or the dates ahead may have changed
   useEffect(() => {
     if (!tasks) return;
-    syncReminders(planReminders(tasks, today))
+    syncReminders('tasks', planReminders(tasks, today))
       .then((allowed) => setRemindersBlocked(!allowed))
       .catch((error) => console.warn('reminders', error));
   }, [tasks, today, opened]);

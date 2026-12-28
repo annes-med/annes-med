@@ -4,14 +4,15 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { Lock, Minus, Plus } from '../components/icons';
+import { Bell, Check, Lock, Minus, Plus } from '../components/icons';
 import { PinPad } from '../components/pin-pad';
 import { RoundButton } from '../components/round-button';
 import { Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate } from '../store/dates';
-import { daysText, usePrivate, type PrivateApi } from '../store/use-private';
+import { openSettings } from '../store/reminders';
+import { daysText, STAGES, type PrivateApi } from '../store/use-private';
 
 const RING = 236;
 const STROKE = 9;
@@ -19,17 +20,16 @@ const RADIUS = (RING - 34 - STROKE) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 
 const cheer = (days: number) =>
-  days === 0 ? 'كل بداية خطوة، وراك قادر عليها.'
-  : days < 3 ? 'الأيام الأولى هي الأصعب. كمل.'
+  days === 0 ? 'الوحش يطيح وينوض. ابدا.'
+  : days < 3 ? 'الأيام الأولى هي الأصعب. اصمد.'
   : days < 7 ? 'راك ماشي مليح، ما تحبسش.'
-  : days < 14 ? 'سمانة وأكثر! عزيمتك راهي تكبر.'
-  : days < 30 ? 'ولات عادة مليحة. واصل.'
-  : days < 90 ? 'شهر وأكثر، برافو عليك!'
-  : 'وصلت لبعيد. افتخر بروحك.';
+  : days < 14 ? 'سمانة وأكثر! الوحش راه يكبر.'
+  : days < 30 ? 'راك تحكم في روحك. واصل.'
+  : days < 90 ? 'شهر وأكثر، راك وحش!'
+  : 'وحش كامل. افتخر بروحك.';
 
 /** Locked again whenever the tab or the app is left: the open state lives only here. */
-export function Private({ bottom }: { bottom: number }) {
-  const api = usePrivate();
+export function Private({ api, bottom }: { api: PrivateApi; bottom: number }) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
 
@@ -102,13 +102,13 @@ function Gate({ api, onOpen }: { api: PrivateApi; onOpen: () => void }) {
 function Counter({ api, onLock }: { api: PrivateApi; onLock: () => void }) {
   const p = usePalette();
   const [asking, setAsking] = useState(false);
-  const { days, goal, past } = api;
+  const { days, goal, past, checked } = api;
 
   return (
     <Animated.View entering={FadeIn.duration(260)} style={{ gap: 26 }}>
       <View style={styles.head}>
         <Txt size={24} weight="medium" accessibilityRole="header">
-          عزيمة
+          كن وحشا
         </Txt>
         <RoundButton label="اقفل" onPress={onLock}>
           <Lock size={20} color={p.accent} />
@@ -118,7 +118,7 @@ function Counter({ api, onLock }: { api: PrivateApi; onLock: () => void }) {
       <Surface kind="raised" radius={RING / 2} style={styles.ring}>
         <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
           <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} stroke={p.faint} strokeOpacity={0.3} strokeWidth={STROKE} fill="none" />
-          {days > 0 && (
+          {days + checked.length > 0 && (
             <Circle
               cx={RING / 2}
               cy={RING / 2}
@@ -126,7 +126,7 @@ function Counter({ api, onLock }: { api: PrivateApi; onLock: () => void }) {
               stroke={p.accent}
               strokeWidth={STROKE}
               strokeLinecap="round"
-              strokeDasharray={[AROUND * (days / goal), AROUND]}
+              strokeDasharray={[AROUND * ((days + checked.length / STAGES.length) / goal), AROUND]}
               transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
               fill="none"
             />
@@ -140,10 +140,45 @@ function Counter({ api, onLock }: { api: PrivateApi; onLock: () => void }) {
 
       <View style={{ alignItems: 'center', gap: 4, paddingHorizontal: 24 }}>
         <Txt weight="medium" style={{ textAlign: 'center' }}>
-          {cheer(days)}
+          {checked.length === STAGES.length ? 'كملت نهار اليوم كامل، راك وحش!' : cheer(days)}
         </Txt>
         <Txt size={15} tint={p.soft}>{`باقي ${daysText(goal - days)} وتوصل لـ ${goal}`}</Txt>
       </View>
+
+      <View style={styles.pair}>
+        {STAGES.map(({ name, from }, i) => {
+          const done = checked.includes(i);
+          const early = api.hour < from;
+          return (
+            <Tap
+              key={name}
+              haptic
+              accessibilityRole="checkbox"
+              accessibilityLabel={name}
+              aria-checked={done}
+              disabled={early}
+              style={[surfaceStyle(p, done ? 'well' : 'raisedSmall', 24), styles.stage]}
+              onPress={() => api.toggleStage(i)}>
+              <Surface kind={done ? 'raisedSmall' : 'well'} radius={16} style={styles.tick}>
+                {done && <Check size={19} color={p.accent} strokeWidth={3} />}
+              </Surface>
+              <Txt weight={done ? 'medium' : 'regular'} tint={early ? p.faint : p.ink}>
+                {name}
+              </Txt>
+              <Txt size={13} tint={early ? p.faint : p.soft}>
+                {early ? `من ${from}:00` : done ? 'فاتت' : 'كوشيها'}
+              </Txt>
+            </Tap>
+          );
+        })}
+      </View>
+
+      <Tap haptic accessibilityRole="switch" aria-checked={api.remind} accessibilityLabel="نبهني في كل مرحلة" style={styles.remind} onPress={api.blocked ? openSettings : api.toggleRemind}>
+        <Bell size={20} color={api.remind && !api.blocked ? p.accent : p.soft} />
+        <Txt size={15} tint={p.soft} style={{ flex: 1 }}>
+          {api.blocked ? 'التنبيهات محبوسة. اضغط وشعلها من الإعدادات.' : api.remind ? `نبهني على ${STAGES.map((s) => s.ring).join('، ')}` : 'بلا تنبيهات، اضغط باش تشعلها'}
+        </Txt>
+      </Tap>
 
       <View style={styles.pair}>
         <Stat name="أحسن مدة" value={daysText(api.best)} />
@@ -245,6 +280,9 @@ const styles = StyleSheet.create({
   ring: { width: RING, height: RING, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   pair: { flexDirection: 'row', gap: 14, paddingHorizontal: 24 },
   stat: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
+  stage: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14 },
+  tick: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  remind: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 28, marginVertical: -8 },
   start: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 28 },
   button: { height: 54, alignItems: 'center', justifyContent: 'center' },
   past: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

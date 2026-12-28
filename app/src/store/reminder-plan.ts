@@ -1,12 +1,15 @@
 import { addDays, dateAt } from './dates';
 import type { Task } from './use-tasks';
 
-export type Reminder = { title: string } & ({ at: Date } | { hour: number; minute: number });
+export type Reminder = { title: string; body?: string } & ({ at: Date } | { hour: number; minute: number });
+
+/** Who a reminder belongs to; each part of the app replaces only its own. */
+export type Source = 'tasks' | 'stages';
 
 const AHEAD_DAYS = 14;
 
 /** What should ring from `now` on: a repeating reminder for daily tasks, a dated one for the rest. */
-export function planReminders(tasks: Task[], today: string, now = new Date()): Reminder[] {
+export function planReminders(tasks: Pick<Task, 'title' | 'time' | 'remind' | 'daily' | 'date' | 'done'>[], today: string, now = new Date()): Reminder[] {
   const plan: Reminder[] = [];
   for (const { title, time, remind, daily, date, done } of tasks) {
     if (!time || !remind) continue;

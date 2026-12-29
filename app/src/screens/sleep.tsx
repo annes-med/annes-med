@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PRESETS, SOUNDS, type Mix, type SoundId } from '../audio/sounds';
 import type { MixerApi } from '../audio/use-mixer';
-import { Minus, Pause, Play, Plus } from '../components/icons';
+import { clock } from '../audio/voice-types';
+import { Minus, Pause, Play, Plus, Timer as TimerIcon } from '../components/icons';
 import { Icon3D, type Icon3DName } from '../components/icon3d';
 import { NightScene } from '../components/night-scene';
 import { RoundButton } from '../components/round-button';
@@ -17,7 +18,7 @@ import type { Hue } from '../theme';
 
 const SCENE = 210;
 const NOTHING: Mix = {};
-const TIMES = [15, 30, 45, 60, 90, 0].map((m) => ({ id: m, name: m ? String(m) : '∞', label: m ? `${m} دقيقة` : 'بلا توقف' }));
+const TIMES = [15, 30, 45, 60, 90].map((m) => ({ id: m, name: String(m), label: `${m} دقيقة` }));
 
 const LOOK: Record<SoundId, [Icon3DName, Hue]> = {
   rain: ['rain', 'blue'],
@@ -40,12 +41,16 @@ const same = (a: Mix, b: Mix) => {
 };
 
 const duration = (m: number) => {
-  if (m === 0) return 'بلا توقف';
   if (m < 60) return `${m} دقيقة`;
   const rest = m % 60;
   const hours = Math.floor(m / 60);
   const name = hours === 1 ? 'ساعة' : hours === 2 ? 'ساعتين' : `${hours} سوايع`;
   return rest ? `${name} و ${rest} د` : name;
+};
+
+const countdown = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600);
+  return hours ? `${hours}:${clock(seconds % 3600).padStart(5, '0')}` : clock(seconds);
 };
 
 export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
@@ -67,7 +72,7 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
               {active.length ? active.map((s) => s.name).join(' و ') : 'أصوات النوم'}
             </Txt>
             <Txt size={15} tint={p.soft}>
-              {!active.length ? 'اختار صوت، ولا اخلط بزاف' : !playing ? 'موقّف' : api.minutesLeft ? `يسكت بعد ${duration(api.minutesLeft)}` : 'بلا توقف'}
+              {!active.length ? 'اختار صوت، ولا اخلط بزاف' : !playing ? 'موقّف' : api.secondsLeft === null ? 'ابدا العداد باش يسكت وحدو' : `يسكت بعد ${countdown(api.secondsLeft)}`}
             </Txt>
           </View>
           <RoundButton size={60} disabled={!active.length} label={playing ? 'توقيف' : 'تشغيل'} onPress={playing ? api.pause : api.play}>
@@ -81,6 +86,8 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
       </Surface>
 
       <View style={styles.body}>
+        <Timer api={api} ready={active.length > 0} />
+
         <View style={styles.grid}>
           {SOUNDS.map(({ id, name }) => {
             const [icon, hue] = LOOK[id];
@@ -118,22 +125,6 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
         )}
 
         <View>
-          <Heading>يسكت وحدو بعد</Heading>
-          <View style={styles.stepper}>
-            <RoundButton size={54} label="زيد 5 دقايق" disabled={api.minutes >= LONGEST} onPress={() => api.chooseMinutes(api.minutes + STEP)}>
-              <Plus size={22} color={p.accent} />
-            </RoundButton>
-            <Txt size={26} weight="medium" accessibilityLiveRegion="polite" style={styles.minutes}>
-              {duration(api.minutes)}
-            </Txt>
-            <RoundButton size={54} label="نقص 5 دقايق" disabled={api.minutes <= STEP} onPress={() => api.chooseMinutes(api.minutes - STEP)}>
-              <Minus size={22} color={api.minutes <= STEP ? p.faint : p.accent} />
-            </RoundButton>
-          </View>
-          <Segmented height={50} options={TIMES} value={api.minutes} onChange={api.chooseMinutes} />
-        </View>
-
-        <View>
           <Heading>خلطات واجدة</Heading>
           <View style={styles.grid}>
             {PRESETS.map((preset) => {
@@ -158,6 +149,54 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
   );
 }
 
+/** Set the time, press start, and watch it count down. */
+function Timer({ api, ready }: { api: MixerApi; ready: boolean }) {
+  const p = usePalette();
+  if (api.secondsLeft !== null) {
+    return (
+      <Animated.View key="running" entering={FadeIn.duration(200)} style={{ gap: 16 }}>
+        <Surface kind="raised" radius={34} style={styles.running}>
+          <Txt tint={p.soft}>باقي ويسكت وحدو</Txt>
+          <Txt size={62} weight="light" maxFontSizeMultiplier={1} accessibilityLabel={`باقي ${duration(Math.ceil(api.secondsLeft / 60))}`} style={styles.countdown}>
+            {countdown(api.secondsLeft)}
+          </Txt>
+        </Surface>
+        <View style={{ flexDirection: 'row', gap: 14 }}>
+          <Tap haptic style={[surfaceStyle(p, 'raisedSmall', 29), styles.action]} disabled={api.secondsLeft > (LONGEST - STEP) * 60} onPress={() => api.addTime(STEP)}>
+            <Txt weight="medium">زيد 5 دقايق</Txt>
+          </Tap>
+          <Tap haptic style={[hueStyle('red', 29), styles.action]} onPress={api.stopTimer}>
+            <Txt weight="medium">وقف العداد</Txt>
+          </Tap>
+        </View>
+      </Animated.View>
+    );
+  }
+  return (
+    <Animated.View key="set" entering={FadeIn.duration(200)}>
+      <Heading>يسكت وحدو بعد</Heading>
+      <View style={styles.stepper}>
+        <RoundButton size={54} label="زيد 5 دقايق" disabled={api.minutes >= LONGEST} onPress={() => api.chooseMinutes(api.minutes + STEP)}>
+          <Plus size={22} color={p.accent} />
+        </RoundButton>
+        <Txt size={26} weight="medium" accessibilityLiveRegion="polite" style={styles.minutes}>
+          {duration(api.minutes)}
+        </Txt>
+        <RoundButton size={54} label="نقص 5 دقايق" disabled={api.minutes <= STEP} onPress={() => api.chooseMinutes(api.minutes - STEP)}>
+          <Minus size={22} color={api.minutes <= STEP ? p.faint : p.accent} />
+        </RoundButton>
+      </View>
+      <Segmented height={50} options={TIMES} value={api.minutes} onChange={api.chooseMinutes} />
+      <Tap haptic disabled={!ready} style={[ready ? hueStyle('blue', 31) : surfaceStyle(p, 'well', 31), styles.start]} onPress={api.startTimer}>
+        <TimerIcon size={22} color={ready ? p.ink : p.faint} />
+        <Txt size={18} weight="medium" tint={ready ? p.ink : p.soft}>
+          {ready ? 'ابدا العداد' : 'اختار صوت باش تبدا العداد'}
+        </Txt>
+      </Tap>
+    </Animated.View>
+  );
+}
+
 const Heading = ({ children }: { children: string }) => (
   <Txt size={17} weight="medium" accessibilityRole="header" style={{ marginBottom: 12 }}>
     {children}
@@ -172,6 +211,10 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 },
   tile: { width: '30%', height: 104, alignItems: 'center', justifyContent: 'center', gap: 6 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
+  start: { height: 62, marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  running: { alignItems: 'center', paddingTop: 18, paddingBottom: 10 },
+  countdown: { lineHeight: 78, fontVariant: ['tabular-nums'], writingDirection: 'ltr' },
+  action: { flex: 1, height: 58, alignItems: 'center', justifyContent: 'center' },
   minutes: { flex: 1, textAlign: 'center' },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
   preset: { width: '47.5%', height: 54, alignItems: 'center', justifyContent: 'center' },

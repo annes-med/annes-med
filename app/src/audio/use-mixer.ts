@@ -14,8 +14,8 @@ export function useMixer() {
   const [mix, setMix] = useState<Mix>({});
   const [playing, setPlaying] = useState(false);
   const [held, setHeld] = useState(false); // paused by a call or from the lock screen
-  const [minutes, setMinutes] = useState(45); // 0 = no timer
-  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [minutes, setMinutes] = useState(45); // what the timer is set to
+  const [endsAt, setEndsAt] = useState<number | null>(null); // null until the timer is started
   const [now, setNow] = useState(Date.now());
   const loaded = useRef(false);
 
@@ -23,7 +23,7 @@ export function useMixer() {
     load<Saved>(KEY).then((saved) => {
       if (saved) {
         setMix(saved.mix);
-        setMinutes(saved.minutes);
+        setMinutes(saved.minutes || 45);
       }
       loaded.current = true;
     });
@@ -53,6 +53,10 @@ export function useMixer() {
     engine.onTick = () => endsAt !== null && apply();
     engine.onHold = setHeld;
     apply();
+    if (endsAt === null) return;
+    // Keeps the countdown moving on the screen while a call holds the sounds
+    const timer = setInterval(apply, 1000);
+    return () => clearInterval(timer);
   }, [mix, playing, endsAt]);
 
   useEffect(() => {
@@ -61,14 +65,11 @@ export function useMixer() {
     return () => engine.letSleep();
   }, [playing, endsAt]);
 
-  const startTimer = (m: number) => setEndsAt(m ? Date.now() + m * 60_000 : null);
-
   const play = useCallback(() => {
     engine.resume();
     setHeld(false);
     setPlaying(true);
-    startTimer(minutes);
-  }, [minutes]);
+  }, []);
 
   const pause = useCallback(() => {
     setHeld(false);
@@ -99,17 +100,19 @@ export function useMixer() {
     [playing, held, play],
   );
 
-  const chooseMinutes = useCallback(
-    (m: number) => {
-      setMinutes(m);
-      if (playing) startTimer(m);
-    },
-    [playing],
-  );
+  /** Starts the countdown, and the chosen sounds if they are silent. */
+  const startTimer = useCallback(() => {
+    if (!playing || held) play();
+    setNow(Date.now());
+    setEndsAt(Date.now() + minutes * 60_000);
+  }, [playing, held, play, minutes]);
 
-  const minutesLeft = endsAt === null ? null : Math.max(1, Math.ceil((endsAt - now) / 60_000));
+  const stopTimer = useCallback(() => setEndsAt(null), []);
+  const addTime = useCallback((m: number) => setEndsAt((at) => at && at + m * 60_000), []);
 
-  return { mix, playing: playing && !held, minutes, minutesLeft, toggleSound, setVolume, applyPreset, chooseMinutes, play, pause };
+  const secondsLeft = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
+
+  return { mix, playing: playing && !held, minutes, secondsLeft, toggleSound, setVolume, applyPreset, chooseMinutes: setMinutes, startTimer, stopTimer, addTime, play, pause };
 }
 
 export type MixerApi = ReturnType<typeof useMixer>;

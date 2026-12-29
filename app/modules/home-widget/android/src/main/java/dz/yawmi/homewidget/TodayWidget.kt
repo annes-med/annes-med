@@ -29,19 +29,28 @@ class TodayWidget : AppWidgetProvider() {
     fun save(context: Context, json: String) {
       context.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit().putString("data", json).apply()
       val ids = ids(context)
-      if (ids.isNotEmpty()) AppWidgetManager.getInstance(context).updateAppWidget(ids, render(context, json))
+      if (ids.isNotEmpty()) AppWidgetManager.getInstance(context).updateAppWidget(ids, render(context))
+      AppsWidget.refresh(context)
     }
 
-    private fun render(
-      context: Context,
-      json: String? = context.getSharedPreferences(STORE, Context.MODE_PRIVATE).getString("data", null)
-    ): RemoteViews {
+    private fun data(context: Context): JSONObject =
+      try { JSONObject(context.getSharedPreferences(STORE, Context.MODE_PRIVATE).getString("data", null) ?: "{}") } catch (e: Exception) { JSONObject() }
+
+    /** Null when the app has not been opened for two weeks. */
+    fun today(context: Context): JSONObject? =
+      data(context).optJSONObject("days")?.optJSONObject(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+
+    fun nextPrayer(context: Context): JSONObject? {
+      val prayers = data(context).optJSONArray("prayers") ?: return null
+      return (0 until prayers.length()).map { prayers.getJSONObject(it) }.firstOrNull { it.getLong("at") > System.currentTimeMillis() }
+    }
+
+    private fun render(context: Context): RemoteViews {
       val views = RemoteViews(context.packageName, R.layout.yawmi_widget)
       context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
         views.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
       }
-      val data = try { JSONObject(json ?: "{}") } catch (e: Exception) { JSONObject() }
-      val day = data.optJSONObject("days")?.optJSONObject(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+      val day = today(context)
 
       val texts = ArrayList<String>()
       if (day == null) {
@@ -63,15 +72,7 @@ class TodayWidget : AppWidgetProvider() {
 
       views.setTextViewText(R.id.beast, day?.optString("beast") ?: "")
 
-      var next = ""
-      val prayers = data.optJSONArray("prayers")
-      for (i in 0 until (prayers?.length() ?: 0)) {
-        val p = prayers!!.getJSONObject(i)
-        if (p.getLong("at") > System.currentTimeMillis()) {
-          next = p.getString("text")
-          break
-        }
-      }
+      val next = nextPrayer(context)?.optString("text") ?: ""
       views.setTextViewText(R.id.prayer, next)
       views.setViewVisibility(R.id.prayer, if (next.isEmpty()) View.GONE else View.VISIBLE)
       return views

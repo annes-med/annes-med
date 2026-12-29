@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
-import { homeWidget } from '../../modules/home-widget';
+import { homeWidget, type WidgetKind } from '../../modules/home-widget';
 import type { WidgetData } from '../store/widget-plan';
 import { isWeb } from '../theme';
 import { Plus } from './icons';
@@ -10,27 +10,32 @@ import { Tap } from './tap';
 import { Txt } from './txt';
 
 const LINES = 5;
+const KINDS: { kind: WidgetKind; name: string }[] = [
+  { kind: 'apps', name: 'لوحة التطبيقات' },
+  { kind: 'today', name: 'مهام اليوم' },
+];
+const whatIsPlaced = () => KINDS.map(({ kind }) => kind).filter((kind) => homeWidget?.placed(kind));
 
-/** On the phone: puts the widget on the home screen. In the browser: a picture of how it will look. */
+/** On the phone: puts the widgets on the home screen. In the browser: a picture of how it will look. */
 export function WidgetCard({ data, today }: { data: WidgetData; today: string }) {
   const p = usePalette();
-  const [placed, setPlaced] = useState(() => homeWidget?.placed() ?? false);
+  const [placed, setPlaced] = useState(whatIsPlaced);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', () => setPlaced(homeWidget?.placed() ?? false));
+    const sub = AppState.addEventListener('change', () => setPlaced(whatIsPlaced()));
     return () => sub.remove();
   }, []);
 
   if (!isWeb) {
-    if (!homeWidget || placed) return null;
-    return (
-      <Tap haptic style={[surfaceStyle(p, 'raised', 30), styles.button]} onPress={() => setFailed(!homeWidget!.pin())}>
+    if (!homeWidget) return null;
+    return KINDS.filter(({ kind }) => !placed.includes(kind)).map(({ kind, name }) => (
+      <Tap key={kind} haptic style={[surfaceStyle(p, 'raised', 30), styles.button]} onPress={() => setFailed(!homeWidget!.pin(kind))}>
         <Plus size={20} color={p.accent} />
         <Txt size={15} style={{ flex: 1 }}>
-          {failed ? 'طول الضغط على شاشة الهاتف، ادخل لـ «الأدوات» واختار يومي' : 'حط يومي في شاشة الهاتف'}
+          {failed ? 'طول الضغط على شاشة الهاتف، ادخل لـ «الأدوات» واختار يومي' : `حط ${name} في شاشة الهاتف`}
         </Txt>
       </Tap>
-    );
+    ));
   }
 
   const day = data.days[today];

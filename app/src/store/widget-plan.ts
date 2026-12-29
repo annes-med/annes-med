@@ -4,7 +4,7 @@ import { prayerClock } from './prayer-times';
 import type { Task } from './use-tasks';
 
 export type WidgetDay = { date: string; tasks: string[]; empty: string; beast: string };
-export type WidgetData = { days: Record<string, WidgetDay>; prayers: { at: number; text: string }[] };
+export type WidgetData = { days: Record<string, WidgetDay>; prayers: { at: number; text: string; short: string }[] };
 
 const AHEAD_DAYS = 14;
 
@@ -23,5 +23,5 @@ export function planWidget(tasks: Task[], today: string, beastDays: number | nul
       beast: beastDays === null ? '' : `🔥 ${beastDays + i}`,
     };
   }
-  return { days, prayers: prayers.map((t) => ({ at: t.at.getTime(), text: `الصلاة الجاية: ${t.name} ${prayerClock(t.at)}` })) };
+  return { days, prayers: prayers.map((t) => ({ at: t.at.getTime(), text: `الصلاة الجاية: ${t.name} ${prayerClock(t.at)}`, short: `${t.name} ${prayerClock(t.at)}` })) };
 }

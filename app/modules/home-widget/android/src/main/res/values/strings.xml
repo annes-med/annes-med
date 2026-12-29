@@ -2,4 +2,9 @@
 <resources>
   <string name="yawmi_widget_name">مهام اليوم</string>
   <string name="yawmi_widget_about">مهام اليوم، الصلاة الجاية وعداد الأيام</string>
+  <string name="yawmi_apps_name">لوحة التطبيقات</string>
+  <string name="yawmi_apps_about">تطبيقاتك مرتبة في خانات زجاجية</string>
+  <string name="yawmi_search">دور على تطبيق</string>
+  <string name="yawmi_more">تطبيقات أخرى</string>
+  <string name="yawmi_voice_task">مهمة بصوتك</string>
 </resources>

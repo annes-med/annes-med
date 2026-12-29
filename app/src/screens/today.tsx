@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Calendar } from '../components/calendar';
-import { Back, Bell, Left, Mic, Plus, Right, Trash } from '../components/icons';
+import { Back, Bell, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Icon3D } from '../components/icon3d';
@@ -20,6 +20,7 @@ import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/date
 import { openSettings } from '../store/reminders';
 import { daysText, type BeastApi } from '../store/use-beast';
 import { streak, type Task, type TasksApi } from '../store/use-tasks';
+import { phoneApps } from '../store/phone-apps';
 import type { WidgetData } from '../store/widget-plan';
 
 const summary = (left: number, total: number) => {
@@ -29,7 +30,7 @@ const summary = (left: number, total: number) => {
   return left === total ? `${total} مهام` : `بقاو ${left} من ${total}`;
 };
 
-export function Today({ api, beast, widget, bottom, onQuiet }: { api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
+export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, onApps }: { /** The widget asked for a new voice task; `onRecord` says it is taken care of. */ record: boolean; onRecord: () => void; onApps: () => void; api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { today } = api;
@@ -38,6 +39,11 @@ export function Today({ api, beast, widget, bottom, onQuiet }: { api: TasksApi; 
   const [sheet, setSheet] = useState<{ task?: Task; record?: boolean } | null>(null);
   const [removed, setRemoved] = useState<{ task: Task; index: number } | null>(null);
 
+  useEffect(() => {
+    if (!record) return;
+    setSheet({ record: true });
+    onRecord();
+  }, [record, onRecord]);
   const [week, setWeek] = useState(false);
 
   const day = picked ?? today;
@@ -144,6 +150,15 @@ export function Today({ api, beast, widget, bottom, onQuiet }: { api: TasksApi; 
             </Txt>
             <Left size={20} color={p.soft} />
           </Tap>
+          {phoneApps && (
+            <Tap style={[surfaceStyle(p, 'raised', 30), styles.week]} onPress={onApps}>
+              <Grid size={26} color={p.accent} style={{ marginHorizontal: 5 }} />
+              <Txt weight="medium" style={{ flex: 1 }}>
+                رتب تطبيقات هاتفك
+              </Txt>
+              <Left size={20} color={p.soft} />
+            </Tap>
+          )}
           <WidgetCard data={widget} today={today} />
         </View>
       </ScrollView>

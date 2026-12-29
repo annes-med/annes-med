@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- To see which apps can be opened -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+  </queries>
   <application>
     <receiver android:name="dz.yawmi.homewidget.TodayWidget" android:exported="false" android:label="@string/yawmi_widget_name">
       <intent-filter>
@@ -6,5 +13,13 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/yawmi_widget_info" />
     </receiver>
+    <receiver android:name="dz.yawmi.homewidget.AppsWidget" android:exported="false" android:label="@string/yawmi_apps_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/yawmi_apps_info" />
+    </receiver>
+    <activity android:name="dz.yawmi.homewidget.OpenActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity=""
+      android:launchMode="singleTask" android:screenOrientation="portrait" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
   </application>
 </manifest>

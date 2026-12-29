@@ -4,7 +4,7 @@ import { Alexandria_500Medium } from '@expo-google-fonts/alexandria/500Medium';
 import { Alexandria_700Bold } from '@expo-google-fonts/alexandria/700Bold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,12 +18,14 @@ import { Tap } from './components/tap';
 import { Txt } from './components/txt';
 import { Beast } from './screens/beast';
 import { Notes } from './screens/notes';
+import { PhoneApps } from './screens/phone-apps';
 import { Prayers } from './screens/prayers';
 import { Sleep } from './screens/sleep';
 import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
+import { useLink } from './store/use-link';
 import { useNotes } from './store/use-notes';
 import { usePrayers } from './store/use-prayers';
 import { useTasks } from './store/use-tasks';
@@ -74,6 +76,16 @@ function Shell() {
     if (ready) homeWidget?.save(JSON.stringify(widget));
   }, [ready, widget]);
 
+  const [apps, setApps] = useState<{ search?: boolean } | null>(null);
+  const [record, setRecord] = useState(false);
+  const recordTaken = useCallback(() => setRecord(false), []);
+  useLink((place) => {
+    if (place === 'apps') return setApps({ search: true });
+    setApps(null);
+    setTab('today');
+    if (place === 'voice') setRecord(true);
+  });
+
   const palette = glass;
   const bottom = TABS + insets.bottom + 26;
 
@@ -87,11 +99,12 @@ function Shell() {
         <StatusBar style="light" />
         <Backdrop />
         <View style={styles.phone}>
-          {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} />}
+          {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} record={record} onRecord={recordTaken} onApps={() => setApps({})} />}
           {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
           {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
           {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
           {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
+          {apps && <PhoneApps search={apps.search} onClose={() => setApps(null)} />}
           {ringing && (
             <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'bar', 28), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
               <Icon3D name="bell" size={36} />

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import Animated, { LinearTransition } from 'react-native-reanimated';
 
 import type { Voice } from '../audio/voice-types';
 import { fullDate } from '../store/dates';
@@ -12,6 +11,7 @@ import { Segmented } from './segmented';
 import { Sheet } from './sheet';
 import { hueStyle, Surface, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
+import { Toggle } from './toggle';
 import { Txt } from './txt';
 import { VoiceField } from './voice-field';
 
@@ -125,30 +125,9 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
   );
 }
 
-type ToggleProps = { label: string; text: string; icon: typeof Bell; on: boolean; onChange: (on: boolean) => void };
-
-function Toggle({ label, text, icon: Icon, on, onChange }: ToggleProps) {
-  const p = usePalette();
-  return (
-    <Tap haptic accessibilityRole="switch" accessibilityLabel={label} aria-checked={on} style={styles.remind} onPress={() => onChange(!on)}>
-      <Icon size={20} color={on ? p.accent : p.soft} />
-      <Txt style={{ flex: 1 }}>{text}</Txt>
-      <Surface kind="well" radius={17} style={[styles.track, on && { justifyContent: 'flex-end' }]}>
-        <Animated.View layout={LinearTransition.duration(180)} style={[surfaceStyle(p, 'raisedSmall', 13), styles.knob]}>
-          <View style={[styles.lamp, { backgroundColor: on ? p.accent : p.faint }]} />
-        </Animated.View>
-      </Surface>
-    </Tap>
-  );
-}
-
 const styles = StyleSheet.create({
   input: { width: '100%', height: 56, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 17, ...({ outlineStyle: 'none' } as object) },
   title: { paddingVertical: 15, lineHeight: 26, textAlignVertical: 'top' },
   line: { flexDirection: 'row', gap: 12 },
-  remind: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  track: { width: 62, height: 34, padding: 4, flexDirection: 'row' },
-  knob: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  lamp: { width: 8, height: 8, borderRadius: 4 },
   save: { height: 54, alignItems: 'center', justifyContent: 'center' },
 });

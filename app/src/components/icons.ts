@@ -19,3 +19,6 @@ export { default as Pin } from 'lucide-react-native/icons/map-pin';
 export { default as PinTop } from 'lucide-react-native/icons/pin';
 export { default as Mosque } from 'lucide-react-native/icons/moon-star';
 export { default as Note } from 'lucide-react-native/icons/notebook-pen';
+export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as Sliders } from 'lucide-react-native/icons/sliders-horizontal';
+export { default as Grid } from 'lucide-react-native/icons/layout-grid';

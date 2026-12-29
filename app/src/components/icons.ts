@@ -15,4 +15,3 @@ export { default as Back } from 'lucide-react-native/icons/undo-2';
 export { default as Trash } from 'lucide-react-native/icons/trash-2';
 export { default as Flame } from 'lucide-react-native/icons/flame';
 export { default as Shield } from 'lucide-react-native/icons/shield';
-export { default as Users } from 'lucide-react-native/icons/users';

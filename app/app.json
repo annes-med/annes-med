@@ -5,7 +5,7 @@
     "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#DFE4EC",
@@ -56,6 +56,6 @@
       "expo-file-system"
     ],
     "scheme": "yawmi",
-    "backgroundColor": "#FFFFFF"
+    "backgroundColor": "#120E30"
   }
 }

@@ -38,9 +38,4 @@ fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) =>
 }).catch(() => {});
 </script></head>'''.replace('VERSION', version))
 (OUT / 'index.html').write_text(html)
-# The second app is the same script, opened from ./hers/
-(OUT / 'hers').mkdir()
-hers = html.replace('<head>', '<head><base href="../">').replace('يومي</title>', 'يومياتنا</title>')
-assert '<base' in hers and 'يومياتنا' in hers
-(OUT / 'hers' / 'index.html').write_text(hers)
 print(sum(f.stat().st_size for f in OUT.rglob('*') if f.is_file()) // 1024, 'KB in', OUT)

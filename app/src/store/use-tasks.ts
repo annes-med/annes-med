@@ -5,11 +5,9 @@ import { addDays, todayKey } from './dates';
 import { pruneVoices } from '../audio/voice';
 import type { Voice } from '../audio/voice-types';
 import { isWeb } from '../theme';
-import { HERS, type Who } from '../who';
 import { planReminders } from './reminder-plan';
 import { syncReminders } from './reminders';
 import { load, save } from './storage';
-import { useShare } from './use-share';
 
 export type Task = {
   id: string;
@@ -22,15 +20,11 @@ export type Task = {
   /** Ring at `time`. */
   remind?: boolean;
   voice?: Voice;
-  /** Set when the other person wrote it. */
-  by?: Who;
-  /** Mine, but the other person sees it too. */
-  shared?: boolean;
   /** Days on which the task was completed. */
   done: string[];
 };
 
-export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind' | 'voice' | 'shared'>;
+export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind' | 'voice'>;
 
 const KEY = 'tasks.v1';
 const KEEP_DAYS = 400;
@@ -58,7 +52,7 @@ export function streak(t: Task, today: string) {
   return n;
 }
 
-export function useTasks(onNew: (added: Task[]) => void) {
+export function useTasks() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   // Always the newest list, also between two renders
   const latest = useRef<Task[]>([]);
@@ -66,14 +60,13 @@ export function useTasks(onNew: (added: Task[]) => void) {
     latest.current = list;
     setTasks(list);
   }, []);
-  const sharing = useShare(tasks, latest, replace, onNew);
   const [today, setToday] = useState(todayKey());
   const [remindersBlocked, setRemindersBlocked] = useState(false);
   const [opened, setOpened] = useState(0);
 
   useEffect(() => {
     load<Task[]>(KEY).then((saved) => {
-      replace(saved ?? (isWeb && !HERS ? samples() : []));
+      replace(saved ?? (isWeb ? samples() : []));
       // Recordings of deleted tasks go at the next start, so undo can still bring them back
       if (saved) pruneVoices(new Set(saved.flatMap((t) => (t.voice ? [t.voice.id] : [])))).catch(() => {});
     });
@@ -147,7 +140,7 @@ export function useTasks(onNew: (added: Task[]) => void) {
     return count;
   }, [tasks, today]);
 
-  return { ready: tasks !== null, sharing, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, toggle, put, remove, restore };
+  return { ready: tasks !== null, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, toggle, put, remove, restore };
 }
 
 export type TasksApi = ReturnType<typeof useTasks>;

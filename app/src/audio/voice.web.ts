@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 
-import { HERS } from '../who';
-import { loudness, type Packed, type RecorderApi } from './voice-types';
+import { loudness, type RecorderApi } from './voice-types';
 
 // Browser preview: recordings stay in this browser's own database.
 function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open(HERS ? 'yawmi-hers' : 'yawmi', 1);
+    const open = indexedDB.open('yawmi', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('voices');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
@@ -78,24 +77,6 @@ export function useRecorder(): RecorderApi {
 export const voiceFile = (id: string) => store<Blob>('readonly', (s) => s.get(id));
 
 export const voiceUri = async (id: string) => URL.createObjectURL(await voiceFile(id));
-
-export const hasVoice = async (id: string) => !!(await voiceFile(id));
-
-export async function packVoice(id: string): Promise<Packed> {
-  const blob = await voiceFile(id);
-  const url = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-  return { mime: blob.type || 'audio/webm', audio: url.slice(url.indexOf('base64,') + 7) };
-}
-
-export async function unpackVoice(id: string, { mime, audio }: Packed) {
-  const blob = new Blob([Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))], { type: mime });
-  await store('readwrite', (s) => s.put(blob, id));
-}
 
 export async function pruneVoices(keep: Set<string>) {
   for (const id of await store('readonly', (s) => s.getAllKeys())) {

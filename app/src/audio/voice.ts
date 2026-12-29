@@ -2,7 +2,7 @@ import { requestRecordingPermissionsAsync, RecordingPresets, useAudioRecorder } 
 import { Directory, File, Paths } from 'expo-file-system';
 import { useMemo } from 'react';
 
-import { loudness, type Packed, type RecorderApi } from './voice-types';
+import { loudness, type RecorderApi } from './voice-types';
 
 const folder = () => new Directory(Paths.document, 'voices');
 // Speech needs one channel; about a third of a megabyte a minute
@@ -40,16 +40,6 @@ export function useRecorder(): RecorderApi {
 export const voiceUri = async (id: string) => new File(folder(), id).uri;
 
 export const voiceFile = async (id: string): Promise<Blob> => new File(folder(), id);
-
-export const hasVoice = async (id: string) => new File(folder(), id).exists;
-
-export const packVoice = async (id: string): Promise<Packed> => ({ mime: 'audio/mp4', audio: await new File(folder(), id).base64() });
-
-export async function unpackVoice(id: string, { audio }: Packed) {
-  if (!/^[\w-]+(\.\w+)?$/.test(id)) throw new Error('bad recording name');
-  folder().create({ intermediates: true, idempotent: true });
-  await new File(folder(), id).write(Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)));
-}
 
 /** Delete recordings that no task uses any more. */
 export async function pruneVoices(keep: Set<string>) {

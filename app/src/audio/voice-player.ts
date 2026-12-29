@@ -1,7 +1,7 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { hasVoice, voiceUri } from './voice';
+import { voiceUri } from './voice';
 
 // One recording plays at a time, wherever its button is.
 let current: { id: string; player: AudioPlayer | null } | null = null;
@@ -18,17 +18,12 @@ export function stopVoice() {
   changed();
 }
 
-// Brings a recording made on the other phone; set while the phones are linked
-let bring: ((id: string) => Promise<void>) | null = null;
-export const setBring = (fn: typeof bring) => void (bring = fn);
-
 async function playVoice(id: string) {
   stopVoice();
   const mine = { id, player: null as AudioPlayer | null };
   current = mine;
   changed();
   try {
-    if (!(await hasVoice(id))) await bring?.(id);
     const uri = await voiceUri(id);
     if (current !== mine) return;
     mine.player = createAudioPlayer({ uri });

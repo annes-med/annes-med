@@ -4,7 +4,7 @@ import { Alexandria_500Medium } from '@expo-google-fonts/alexandria/500Medium';
 import { Alexandria_700Bold } from '@expo-google-fonts/alexandria/700Bold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,9 +22,8 @@ import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
-import { useTasks, type Task } from './store/use-tasks';
+import { useTasks } from './store/use-tasks';
 import { glass, isWeb, MAX_WIDTH } from './theme';
-import { HERS } from './who';
 
 if (isWeb) {
   document.documentElement.dir = 'rtl';
@@ -56,14 +55,10 @@ function Shell() {
 
   const [ringing, setRinging] = useState<Reminder | null>(null);
   useEffect(() => onRing(setRinging), []);
-  const arrived = useCallback((added: Task[]) => {
-    const last = added[added.length - 1];
-    setRinging({ title: last.title, body: HERS ? 'زادها زوجك دركا' : 'زادتها زوجتك دركا', at: new Date() });
-  }, []);
-  const tasks = useTasks(arrived);
+  const tasks = useTasks();
 
   const palette = glass;
-  const bottom = (HERS ? 0 : TABS) + insets.bottom + 26;
+  const bottom = TABS + insets.bottom + 26;
 
   useEffect(() => {
     if (isWeb) document.body.style.backgroundColor = palette.ground;
@@ -89,7 +84,7 @@ function Shell() {
               </View>
             </Tap>
           )}
-          {!HERS && <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
+          <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
             {/* The page fades away under the bar */}
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]} />
             <Segmented
@@ -105,7 +100,7 @@ function Shell() {
                 { id: 'beast', name: 'كن وحشا', icon: (c) => <Flame size={20} color={c} /> },
               ]}
             />
-          </View>}
+          </View>
         </View>
       </View>
     </PaletteContext.Provider>

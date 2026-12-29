@@ -4,25 +4,31 @@ import { Alexandria_500Medium } from '@expo-google-fonts/alexandria/500Medium';
 import { Alexandria_700Bold } from '@expo-google-fonts/alexandria/700Bold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMixer } from './audio/use-mixer';
 import { Backdrop } from './components/backdrop';
-import { Calendar, Flame, Moon } from './components/icons';
+import { Calendar, Bed, Flame, Mosque, Note } from './components/icons';
 import { Icon3D } from './components/icon3d';
 import { Segmented } from './components/segmented';
 import { PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
 import { Txt } from './components/txt';
 import { Beast } from './screens/beast';
+import { Notes } from './screens/notes';
+import { Prayers } from './screens/prayers';
 import { Sleep } from './screens/sleep';
 import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
+import { useNotes } from './store/use-notes';
+import { usePrayers } from './store/use-prayers';
 import { useTasks } from './store/use-tasks';
+import { planWidget } from './store/widget-plan';
+import { homeWidget } from '../modules/home-widget';
 import { glass, isWeb, MAX_WIDTH } from './theme';
 
 if (isWeb) {
@@ -49,13 +55,24 @@ export function App() {
 
 function Shell() {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<'today' | 'sleep' | 'beast'>('today');
+  const [tab, setTab] = useState<'today' | 'prayers' | 'notes' | 'sleep' | 'beast'>('today');
   const mixer = useMixer();
   const beast = useBeast();
 
   const [ringing, setRinging] = useState<Reminder | null>(null);
   useEffect(() => onRing(setRinging), []);
   const tasks = useTasks();
+  const notes = useNotes();
+  const prayers = usePrayers();
+
+  const widget = useMemo(
+    () => planWidget(tasks.tasks, tasks.today, beast.started ? beast.days : null, prayers.ahead),
+    [tasks.tasks, tasks.today, beast.started, beast.days, prayers.ahead],
+  );
+  const ready = tasks.ready && beast.ready && prayers.ready;
+  useEffect(() => {
+    if (ready) homeWidget?.save(JSON.stringify(widget));
+  }, [ready, widget]);
 
   const palette = glass;
   const bottom = TABS + insets.bottom + 26;
@@ -70,7 +87,9 @@ function Shell() {
         <StatusBar style="light" />
         <Backdrop />
         <View style={styles.phone}>
-          {tab === 'today' && <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
+          {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} />}
+          {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
+          {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
           {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
           {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
           {ringing && (
@@ -91,12 +110,15 @@ function Shell() {
               role="tab"
               height={TABS}
               kind="bar"
-              size={16}
+              size={12}
+              stacked
               value={tab}
               onChange={setTab}
               options={[
                 { id: 'today', name: 'اليوم', icon: (c) => <Calendar size={20} color={c} /> },
-                { id: 'sleep', name: 'النوم', icon: (c) => <Moon size={20} color={c} fill={mixer.playing ? c : 'none'} /> },
+                { id: 'prayers', name: 'الصلاة', icon: (c) => <Mosque size={20} color={c} /> },
+                { id: 'notes', name: 'ملاحظات', icon: (c) => <Note size={20} color={c} /> },
+                { id: 'sleep', name: 'النوم', icon: (c) => <Bed size={20} color={c} /> },
                 { id: 'beast', name: 'كن وحشا', icon: (c) => <Flame size={20} color={c} /> },
               ]}
             />

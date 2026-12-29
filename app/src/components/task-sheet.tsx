@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Voice } from '../audio/voice-types';
 import { fullDate } from '../store/dates';
 import type { Draft, Task } from '../store/use-tasks';
-import { font, isWeb, MAX_WIDTH } from '../theme';
+import { font, isWeb } from '../theme';
 import { Bell, Trash } from './icons';
 import { RoundButton } from './round-button';
 import { Segmented } from './segmented';
+import { Sheet } from './sheet';
 import { hueStyle, Surface, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
@@ -32,7 +32,6 @@ const readTime = (text: string) => {
 
 export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClose }: Props) {
   const p = usePalette();
-  const insets = useSafeAreaInsets();
   const [title, setTitle] = useState(task?.title ?? '');
   const [time, setTime] = useState(task?.time ?? '');
   const [repeat, setRepeat] = useState<'once' | 'daily'>(task?.daily ? 'daily' : 'once');
@@ -54,85 +53,75 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
   const input = [styles.input, { color: p.ink }];
 
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.wrap}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="غلق" onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24, backgroundColor: p.sheet, boxShadow: p.raised }]}>
-          <View style={styles.head}>
-            <View>
-              <Txt size={22} weight="medium">
-                {task ? 'تعديل المهمة' : 'مهمة جديدة'}
-              </Txt>
-              <Txt size={14} tint={p.soft}>
-                {fullDate(day)}
-              </Txt>
-            </View>
-            {task && (
-              <RoundButton label="امسح المهمة" onPress={onRemove}>
-                <Trash size={20} color={p.accent} />
-              </RoundButton>
-            )}
-          </View>
-          <Surface kind="well" radius={18}>
-            <TextInput
-              autoFocus={!task && !record}
-              value={title}
-              onChangeText={setTitle}
-              onSubmitEditing={submit}
-              returnKeyType="done"
-              placeholder="واش لازم تدير؟"
-              placeholderTextColor={p.soft}
-              accessibilityLabel="اسم المهمة"
-              maxLength={600}
-              multiline
-              numberOfLines={lines}
-              submitBehavior="blurAndSubmit"
-              // The browser reads an empty field as left-to-right
-              style={[input, styles.title, { height: 32 + lines * 26 }, isWeb && { textAlign: 'right' }]}
-            />
-          </Surface>
-          <VoiceField voice={voice} auto={record} onChange={setVoice} onText={(said) => setTitle((now) => `${now.trim()} ${said}`.trim())} onBusy={setRecording} onQuiet={onQuiet} />
-          <View style={styles.line}>
-            <View style={{ flex: 1 }}>
-              <Segmented
-                height={50}
-                options={[
-                  { id: 'once', name: 'مرة وحدة' },
-                  { id: 'daily', name: 'كل يوم' },
-                ]}
-                value={repeat}
-                onChange={setRepeat}
-              />
-            </View>
-            <Surface kind="well" radius={18} style={{ width: 104 }}>
-              <TextInput
-                value={time}
-                onChangeText={(t) => setTime(formatTime(t))}
-                onSubmitEditing={submit}
-                keyboardType="number-pad"
-                placeholder="الوقت"
-                placeholderTextColor={p.soft}
-                accessibilityLabel="الوقت، إذا كاين"
-                style={[input, { height: 50, textAlign: 'center' }]}
-              />
-            </Surface>
-          </View>
-          {at && (
-            <Toggle label="نبهني في الوقت" text={remind ? `نبهني على ${at}` : 'بلا تنبيه'} icon={Bell} on={remind} onChange={setRemind} />
-          )}
-          {at === null && (
-            <Txt size={14} tint={p.accent}>
-              اكتب الوقت هكذا: 18:30
-            </Txt>
-          )}
-          <Tap style={[ok ? hueStyle('blue', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
-            <Txt size={17} weight="medium" tint={ok ? p.ink : p.faint}>
-              {task ? 'سجّل' : 'زيد المهمة'}
-            </Txt>
-          </Tap>
+    <Sheet
+      title={task ? 'تعديل المهمة' : 'مهمة جديدة'}
+      note={fullDate(day)}
+      onClose={onClose}
+      side={
+        task && (
+          <RoundButton label="امسح المهمة" onPress={onRemove}>
+            <Trash size={20} color={p.accent} />
+          </RoundButton>
+        )
+      }>
+      <Surface kind="well" radius={18}>
+        <TextInput
+          autoFocus={!task && !record}
+          value={title}
+          onChangeText={setTitle}
+          onSubmitEditing={submit}
+          returnKeyType="done"
+          placeholder="واش لازم تدير؟"
+          placeholderTextColor={p.soft}
+          accessibilityLabel="اسم المهمة"
+          maxLength={600}
+          multiline
+          numberOfLines={lines}
+          submitBehavior="blurAndSubmit"
+          // The browser reads an empty field as left-to-right
+          style={[input, styles.title, { height: 32 + lines * 26 }, isWeb && { textAlign: 'right' }]}
+        />
+      </Surface>
+      <VoiceField voice={voice} auto={record} onChange={setVoice} onText={(said) => setTitle((now) => `${now.trim()} ${said}`.trim())} onBusy={setRecording} onQuiet={onQuiet} />
+      <View style={styles.line}>
+        <View style={{ flex: 1 }}>
+          <Segmented
+            height={50}
+            options={[
+              { id: 'once', name: 'مرة وحدة' },
+              { id: 'daily', name: 'كل يوم' },
+            ]}
+            value={repeat}
+            onChange={setRepeat}
+          />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <Surface kind="well" radius={18} style={{ width: 104 }}>
+          <TextInput
+            value={time}
+            onChangeText={(t) => setTime(formatTime(t))}
+            onSubmitEditing={submit}
+            keyboardType="number-pad"
+            placeholder="الوقت"
+            placeholderTextColor={p.soft}
+            accessibilityLabel="الوقت، إذا كاين"
+            style={[input, { height: 50, textAlign: 'center' }]}
+          />
+        </Surface>
+      </View>
+      {at && (
+        <Toggle label="نبهني في الوقت" text={remind ? `نبهني على ${at}` : 'بلا تنبيه'} icon={Bell} on={remind} onChange={setRemind} />
+      )}
+      {at === null && (
+        <Txt size={14} tint={p.accent}>
+          اكتب الوقت هكذا: 18:30
+        </Txt>
+      )}
+      <Tap style={[ok ? hueStyle('blue', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
+        <Txt size={17} weight="medium" tint={ok ? p.ink : p.faint}>
+          {task ? 'سجّل' : 'زيد المهمة'}
+        </Txt>
+      </Tap>
+    </Sheet>
   );
 }
 
@@ -154,9 +143,6 @@ function Toggle({ label, text, icon: Icon, on, onChange }: ToggleProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(6,3,26,0.6)' },
-  sheet: { width: '100%', maxWidth: MAX_WIDTH, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, gap: 18 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   input: { width: '100%', height: 56, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 17, ...({ outlineStyle: 'none' } as object) },
   title: { paddingVertical: 15, lineHeight: 26, textAlignVertical: 'top' },
   line: { flexDirection: 'row', gap: 12 },

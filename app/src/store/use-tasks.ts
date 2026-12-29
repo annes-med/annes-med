@@ -8,6 +8,7 @@ import { isWeb } from '../theme';
 import { planReminders } from './reminder-plan';
 import { syncReminders } from './reminders';
 import { load, save } from './storage';
+import { NOTES_KEY, type Note } from './use-notes';
 
 export type Task = {
   id: string;
@@ -27,6 +28,9 @@ export type Task = {
 export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind' | 'voice'>;
 
 const KEY = 'tasks.v1';
+// How many finished tasks were deleted, by the day they were done, so the week's summary still counts them
+const LOG_KEY = 'done-log.v1';
+type Log = Record<string, number>;
 const KEEP_DAYS = 400;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -63,12 +67,14 @@ export function useTasks() {
   const [today, setToday] = useState(todayKey());
   const [remindersBlocked, setRemindersBlocked] = useState(false);
   const [opened, setOpened] = useState(0);
+  const [log, setLog] = useState<Log>({});
 
   useEffect(() => {
-    load<Task[]>(KEY).then((saved) => {
+    load<Log>(LOG_KEY).then((saved) => saved && setLog(saved));
+    Promise.all([load<Task[]>(KEY), load<Note[]>(NOTES_KEY)]).then(([saved, notes]) => {
       replace(saved ?? (isWeb ? samples() : []));
-      // Recordings of deleted tasks go at the next start, so undo can still bring them back
-      if (saved) pruneVoices(new Set(saved.flatMap((t) => (t.voice ? [t.voice.id] : [])))).catch(() => {});
+      // Recordings of deleted tasks and notes go at the next start, so undo can still bring them back
+      if (saved) pruneVoices(new Set([...saved, ...(notes ?? [])].flatMap((t) => (t.voice ? [t.voice.id] : [])))).catch(() => {});
     });
     // Move to the new day when midnight passes or the app is opened again
     const check = () => setToday(todayKey());
@@ -117,11 +123,30 @@ export function useTasks() {
     [update],
   );
 
-  const remove = useCallback((id: string) => update((list) => list.filter((t) => t.id !== id)), [update]);
+  const count = useCallback((days: string[], by: number) => {
+    if (!days.length) return;
+    setLog((old) => {
+      const next = { ...old };
+      for (const d of days) next[d] = Math.max(0, (next[d] ?? 0) + by);
+      save(LOG_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const remove = useCallback(
+    (id: string) => {
+      count(latest.current.find((t) => t.id === id)?.done ?? [], 1);
+      update((list) => list.filter((t) => t.id !== id));
+    },
+    [count, update],
+  );
 
   const restore = useCallback(
-    (task: Task, index: number) => update((list) => [...list.slice(0, index), task, ...list.slice(index)]),
-    [update],
+    (task: Task, index: number) => {
+      count(task.done, -1);
+      update((list) => [...list.slice(0, index), task, ...list.slice(index)]);
+    },
+    [count, update],
   );
 
   const forDay = useCallback(
@@ -133,6 +158,16 @@ export function useTasks() {
     [tasks, today],
   );
 
+  /** How much of a day was done, deleted tasks included. */
+  const score = useCallback(
+    (day: string) => {
+      const list = forDay(day);
+      const gone = log[day] ?? 0;
+      return { done: list.filter((t) => t.done.includes(day)).length + gone, total: list.length + gone };
+    },
+    [forDay, log],
+  );
+
   /** One-time tasks per day, for the calendar dots. */
   const marks = useMemo(() => {
     const count: Record<string, number> = {};
@@ -140,7 +175,7 @@ export function useTasks() {
     return count;
   }, [tasks, today]);
 
-  return { ready: tasks !== null, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, toggle, put, remove, restore };
+  return { ready: tasks !== null, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, score, toggle, put, remove, restore };
 }
 
 export type TasksApi = ReturnType<typeof useTasks>;

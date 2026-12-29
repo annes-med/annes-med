@@ -8,12 +8,12 @@ import { Tap } from './tap';
 import { Txt } from './txt';
 
 type Option<T> = { id: T; name: string; label?: string; icon?: (tint: string) => ReactNode };
-type Props<T> = { options: Option<T>[]; value: T; onChange: (v: T) => void; height?: number; size?: number; role?: 'radio' | 'tab'; kind?: Kind };
+type Props<T> = { options: Option<T>[]; value: T; onChange: (v: T) => void; height?: number; size?: number; role?: 'radio' | 'tab'; kind?: Kind; /** Icons above the names, for many options. */ stacked?: boolean };
 
 const PAD = 4;
 
 /** Options pressed into the surface, with one raised key that slides to the chosen one. */
-export function Segmented<T extends string | number>({ options, value, onChange, height = 46, size = 15, role = 'radio', kind = 'well' }: Props<T>) {
+export function Segmented<T extends string | number>({ options, value, onChange, height = 46, size = 15, role = 'radio', kind = 'well', stacked }: Props<T>) {
   const p = usePalette();
   const [width, setWidth] = useState(0);
   const found = options.findIndex((o) => o.id === value);
@@ -50,10 +50,10 @@ export function Segmented<T extends string | number>({ options, value, onChange,
             accessibilityLabel={o.label ?? o.name}
             {...(role === 'tab' ? { 'aria-selected': on } : { 'aria-checked': on })}
             hitSlop={{ top: 6, bottom: 6 }}
-            style={styles.option}
+            style={[styles.option, stacked && { flexDirection: 'column', gap: 1 }]}
             onPress={() => onChange(o.id)}>
             {o.icon && <View>{o.icon(on ? p.ink : p.soft)}</View>}
-            <Txt size={size} weight={on ? 'medium' : 'regular'} tint={tint} numberOfLines={1}>
+            <Txt size={size} weight={on ? 'medium' : 'regular'} tint={tint} numberOfLines={1} maxFontSizeMultiplier={stacked ? 1.1 : 1.3}>
               {o.name}
             </Txt>
           </Tap>

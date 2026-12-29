@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useVoice } from '../audio/voice-player';
-import { clock, type Voice } from '../audio/voice-types';
 import { Calendar } from '../components/calendar';
-import { Back, Bell, Left, Mic, Pause, Play, Plus, Right, Trash } from '../components/icons';
+import { Back, Bell, Left, Mic, Plus, Right, Trash } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Icon3D } from '../components/icon3d';
@@ -14,9 +12,15 @@ import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surfa
 import { Tap } from '../components/tap';
 import { TaskSheet } from '../components/task-sheet';
 import { Txt } from '../components/txt';
+import { Undo } from '../components/undo';
+import { VoiceButton } from '../components/voice-button';
+import { WeekSheet } from '../components/week-sheet';
+import { WidgetCard } from '../components/widget-card';
 import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/dates';
 import { openSettings } from '../store/reminders';
+import { daysText, type BeastApi } from '../store/use-beast';
 import { streak, type Task, type TasksApi } from '../store/use-tasks';
+import type { WidgetData } from '../store/widget-plan';
 
 const summary = (left: number, total: number) => {
   if (total === 0) return 'ما كاين والو';
@@ -25,7 +29,7 @@ const summary = (left: number, total: number) => {
   return left === total ? `${total} مهام` : `بقاو ${left} من ${total}`;
 };
 
-export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number; onQuiet: () => void }) {
+export function Today({ api, beast, widget, bottom, onQuiet }: { api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { today } = api;
@@ -33,6 +37,8 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
   const [view, setView] = useState<'week' | 'month'>('week');
   const [sheet, setSheet] = useState<{ task?: Task; record?: boolean } | null>(null);
   const [removed, setRemoved] = useState<{ task: Task; index: number } | null>(null);
+
+  const [week, setWeek] = useState(false);
 
   const day = picked ?? today;
   const select = (d: string) => setPicked(d === today ? null : d);
@@ -43,12 +49,6 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
     api.remove(task.id);
   };
   const left = list.filter((t) => !t.done.includes(day)).length;
-
-  useEffect(() => {
-    if (!removed) return;
-    const timer = setTimeout(() => setRemoved(null), 6000);
-    return () => clearTimeout(timer);
-  }, [removed]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -135,24 +135,31 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
             </Txt>
           )}
         </View>
+
+        <View style={styles.extras}>
+          <Tap style={[surfaceStyle(p, 'raised', 30), styles.week]} onPress={() => setWeek(true)}>
+            <Icon3D name="chart" size={36} />
+            <Txt weight="medium" style={{ flex: 1 }}>
+              ملخص السمانة
+            </Txt>
+            <Left size={20} color={p.soft} />
+          </Tap>
+          <WidgetCard data={widget} today={today} />
+        </View>
       </ScrollView>
+      {week && <WeekSheet tasks={api} beast={beast} onClose={() => setWeek(false)} />}
 
       {removed && (
-        <Animated.View entering={FadeIn} exiting={FadeOut} style={[surfaceStyle(p, 'bar', 28), styles.toast, { bottom: bottom + 14 }]}>
-          <Txt size={15} numberOfLines={1} style={{ flex: 1 }}>
-            {removed.task.daily ? 'تمسحت من كل الأيام' : 'تمسحت'}: {removed.task.title}
-          </Txt>
-          <Tap
-            style={styles.undo}
-            onPress={() => {
-              api.restore(removed.task, removed.index);
-              setRemoved(null);
-            }}>
-            <Txt weight="medium" tint={p.accent}>
-              رجّعها
-            </Txt>
-          </Tap>
-        </Animated.View>
+        <Undo
+          key={removed.task.id}
+          bottom={bottom}
+          text={`${removed.task.daily ? 'تمسحت من كل الأيام' : 'تمسحت'}: ${removed.task.title}`}
+          onGone={() => setRemoved(null)}
+          onUndo={() => {
+            api.restore(removed.task, removed.index);
+            setRemoved(null);
+          }}
+        />
       )}
 
       {sheet && (
@@ -184,7 +191,7 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const future = day > today;
   const run = task.daily ? streak(task, today) : 0;
   const late = !task.daily && !done && task.date < today;
-  const note = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${run} أيام ورا بعض` : 'كل يوم') : '';
+  const note = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${daysText(run)} ورا بعض` : 'كل يوم') : '';
   const hue = late ? 'red' : task.daily ? 'teal' : task.time ? 'blue' : 'gold';
 
   return (
@@ -237,18 +244,6 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
   );
 }
 
-function VoiceButton({ voice, title }: { voice: Voice; title: string }) {
-  const p = usePalette();
-  const { playing, toggle } = useVoice(voice.id);
-  const Icon = playing ? Pause : Play;
-  return (
-    <Tap haptic accessibilityLabel={`${playing ? 'وقف' : 'اسمع'}: ${title}`} style={[surfaceStyle(p, playing ? 'well' : 'raisedSmall', 20), styles.voice]} onPress={toggle}>
-      <Icon size={14} color={p.accent} fill={p.accent} />
-      <Txt size={14}>{clock(voice.seconds)}</Txt>
-    </Tap>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { marginHorizontal: 18, padding: 20, gap: 16 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46 },
@@ -259,14 +254,13 @@ const styles = StyleSheet.create({
   summary: { flex: 1, height: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   bar: { width: 3, height: 20, borderRadius: 2 },
   list: { paddingHorizontal: 18, paddingTop: 26, gap: 16 },
+  extras: { paddingHorizontal: 18, paddingTop: 34, gap: 24 },
+  week: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   check: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   pill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 20, paddingVertical: 7 },
   title: { flex: 1, minHeight: 46, justifyContent: 'center', alignItems: 'flex-start' },
-  voice: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   blocked: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 24, marginTop: 24, paddingHorizontal: 18, paddingVertical: 12 },
   trash: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
-  toast: { position: 'absolute', left: 24, right: 24, height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18 },
-  undo: { height: 48, justifyContent: 'center', paddingHorizontal: 8 },
 });

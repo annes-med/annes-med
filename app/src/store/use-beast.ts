@@ -111,6 +111,7 @@ export function useBeast() {
     setWords: (words: string) => data && put({ ...data, words: words.trim() }),
     win: () => data && put({ ...data, wins: (data.wins ?? 0) + 1 }),
     lengthOf: between,
+    stagesOn: (day: string) => data?.checks?.[day]?.length ?? 0,
   };
 }
 

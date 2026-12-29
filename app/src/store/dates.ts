@@ -30,6 +30,20 @@ export const dayName = (key: string) => DAYS[parse(key).getDay()];
 export const monthName = (key: string) => `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`;
 export const fullDate = (key: string) => `${dayName(key)} ${dayNumber(key)} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
 
+export const shortDate = (key: string) => `${dayNumber(key)} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
+
+/** The seven days, from Sunday, around `key`. */
+export function weekOf(key: string) {
+  const first = addDays(key, -parse(key).getDay());
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+}
+
+/** The day of a moment, in words. */
+export function dayOfTime(at: number) {
+  const key = toKey(new Date(at));
+  return key === todayKey() ? 'اليوم' : key === addDays(todayKey(), -1) ? 'البارح' : shortDate(key);
+}
+
 /** Weeks, from Sunday, that cover the month of `key`. */
 export function monthGrid(key: string): string[][] {
   const first = `${key.slice(0, 8)}01`;

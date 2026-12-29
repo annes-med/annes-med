@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon3D, type Icon3DName } from '../components/icon3d';
+import { Bell, BellOff, Pin } from '../components/icons';
+import { Sheet } from '../components/sheet';
+import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
+import { Tap } from '../components/tap';
+import { Txt } from '../components/txt';
+import { fullDate, todayKey } from '../store/dates';
+import { prayerClock, untilText, type PrayerId } from '../store/prayer-times';
+import { openSettings } from '../store/reminders';
+import type { PrayersApi } from '../store/use-prayers';
+import { WILAYAS } from '../store/wilayas';
+import { font } from '../theme';
+
+const LOOK: Record<PrayerId, Icon3DName> = { fajr: 'moon', sunrise: 'morning', dhuhr: 'sun', asr: 'afternoon', maghrib: 'evening', isha: 'night' };
+
+export function Prayers({ api, bottom }: { api: PrayersApi; bottom: number }) {
+  const p = usePalette();
+  const insets = useSafeAreaInsets();
+  const [choosing, setChoosing] = useState(false);
+  if (!api.ready) return null;
+  const { next, now } = api;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 24, paddingBottom: bottom + 20 }} showsVerticalScrollIndicator={false}>
+        {!next ? (
+          <View style={styles.intro}>
+            <Icon3D name="mosque" size={110} />
+            <Txt size={24} weight="medium" accessibilityRole="header">
+              أوقات الصلاة
+            </Txt>
+            <Txt tint={p.soft} style={{ textAlign: 'center' }}>
+              اختار ولايتك مرة وحدة، والأوقات تتحسب في الهاتف حتى بلا أنترنت.
+            </Txt>
+            <Tap haptic style={[hueStyle('blue', 27), styles.button]} onPress={() => setChoosing(true)}>
+              <Txt size={17} weight="medium">
+                اختار الولاية
+              </Txt>
+            </Tap>
+          </View>
+        ) : (
+          <View style={{ gap: 22, paddingHorizontal: 18 }}>
+            <View style={styles.head}>
+              <View>
+                <Txt size={24} weight="medium" accessibilityRole="header">
+                  الصلاة
+                </Txt>
+                <Txt size={14} tint={p.soft}>
+                  {fullDate(todayKey())}
+                </Txt>
+              </View>
+              <Tap accessibilityLabel={`الولاية: ${api.place}. بدلها`} style={[surfaceStyle(p, 'raisedSmall', 23), styles.place]} onPress={() => setChoosing(true)}>
+                <Pin size={17} color={p.accent} />
+                <Txt size={15} weight="medium">
+                  {api.place}
+                </Txt>
+              </Tap>
+            </View>
+
+            <Surface kind="raised" radius={34} style={styles.next}>
+              <View style={{ flex: 1 }}>
+                <Txt tint={p.soft}>الصلاة الجاية</Txt>
+                <Txt size={34} weight="bold">
+                  {next.name}
+                </Txt>
+                <Txt tint={p.accent}>{untilText(next.at, now)}</Txt>
+              </View>
+              <View style={{ alignItems: 'center' }}>
+                <Icon3D name="mosque" size={74} />
+                <Txt size={26} weight="medium" maxFontSizeMultiplier={1}>
+                  {prayerClock(next.at)}
+                </Txt>
+              </View>
+            </Surface>
+
+            <View style={{ gap: 14 }}>
+              {api.list.map(({ id, name, at }) => {
+                const on = at.getTime() === next.at.getTime();
+                const past = at <= now;
+                const quiet = api.muted.includes(id);
+                const Icon = quiet ? BellOff : Bell;
+                return (
+                  <View key={id} style={[on ? hueStyle('blue', 31) : surfaceStyle(p, past ? 'well' : 'raised', 31), styles.row]}>
+                    <Icon3D name={LOOK[id]} size={38} />
+                    <Txt size={18} weight="medium" tint={past ? p.soft : p.ink} style={{ flex: 1 }}>
+                      {name}
+                    </Txt>
+                    <Txt size={20} weight="medium" tint={past ? p.soft : p.ink}>
+                      {prayerClock(at)}
+                    </Txt>
+                    {id === 'sunrise' ? (
+                      <View style={styles.bell} />
+                    ) : (
+                      <Tap haptic accessibilityRole="switch" aria-checked={!quiet} accessibilityLabel={`نبهني لـ ${name}`} style={styles.bell} onPress={() => api.toggle(id)}>
+                        <Icon size={20} color={quiet ? p.faint : p.accent} />
+                      </Tap>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+
+            {api.blocked && (
+              <Tap style={styles.blocked} onPress={openSettings}>
+                <Txt size={15} tint={p.accent}>
+                  التنبيهات محبوسة في الهاتف. اضغط هنا وشعلها من الإعدادات.
+                </Txt>
+              </Tap>
+            )}
+            <Txt size={13} tint={p.soft} style={{ textAlign: 'center', paddingHorizontal: 12 }}>
+              محسوبة لمدينة {api.place}. إذا اختلفت مع مسجد حومتك بدقايق، اتبع المسجد.
+            </Txt>
+          </View>
+        )}
+      </ScrollView>
+      {choosing && (
+        <Places
+          chosen={api.wilaya}
+          onClose={() => setChoosing(false)}
+          onChoose={(i) => {
+            api.choose(i);
+            setChoosing(false);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+/** So that "الجزائر" is found with or without its hamza. */
+const plain = (text: string) => text.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ئ/g, 'ي').trim();
+
+function Places({ chosen, onChoose, onClose }: { chosen?: number; onChoose: (i: number) => void; onClose: () => void }) {
+  const p = usePalette();
+  const [text, setText] = useState('');
+  const found = WILAYAS.map(([name], i) => ({ name, i })).filter(({ name, i }) => plain(name).includes(plain(text)) || String(i + 1) === text.trim());
+  return (
+    <Sheet title="اختار الولاية" onClose={onClose}>
+      <Surface kind="well" radius={18}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="اسم الولاية ولا رقمها"
+          placeholderTextColor={p.soft}
+          accessibilityLabel="دور على الولاية"
+          style={[styles.input, { color: p.ink }]}
+        />
+      </Surface>
+      <ScrollView style={{ height: 380 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
+        {found.map(({ name, i }) => (
+          <Tap key={i} haptic aria-selected={chosen === i} style={[chosen === i ? hueStyle('blue', 25) : surfaceStyle(p, 'well', 25), styles.option]} onPress={() => onChoose(i)}>
+            <Txt tint={chosen === i ? p.ink : p.soft} style={{ width: 28 }}>
+              {i + 1}
+            </Txt>
+            <Txt>{name}</Txt>
+          </Tap>
+        ))}
+        {found.length === 0 && (
+          <Txt tint={p.soft} style={{ textAlign: 'center', paddingTop: 20 }}>
+            ما كاينش ولاية بهذا الاسم.
+          </Txt>
+        )}
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  intro: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, paddingHorizontal: 40 },
+  button: { height: 54, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 18 },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingLeft: 10, paddingRight: 16 },
+  bell: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  blocked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 18 },
+  input: { width: '100%', height: 52, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 16, textAlign: 'right', ...({ outlineStyle: 'none' } as object) },
+});

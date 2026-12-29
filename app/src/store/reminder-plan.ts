@@ -4,7 +4,7 @@ import type { Task } from './use-tasks';
 export type Reminder = { title: string; body?: string } & ({ at: Date } | { hour: number; minute: number });
 
 /** Who a reminder belongs to; each part of the app replaces only its own. */
-export type Source = 'tasks' | 'stages';
+export type Source = 'tasks' | 'stages' | 'prayers';
 
 const AHEAD_DAYS = 14;
 

@@ -20,6 +20,10 @@ const PICTURES = {
   night: require('../../assets/icons3d/night.webp'),
   trophy: require('../../assets/icons3d/trophy.webp'),
   moon: require('../../assets/icons3d/moon.webp'),
+  mosque: require('../../assets/icons3d/mosque.webp'),
+  chart: require('../../assets/icons3d/chart.webp'),
+  sun: require('../../assets/icons3d/sun.webp'),
+  afternoon: require('../../assets/icons3d/afternoon.webp'),
   note: require('../../assets/icons3d/note.webp'),
 };
 export type Icon3DName = keyof typeof PICTURES;

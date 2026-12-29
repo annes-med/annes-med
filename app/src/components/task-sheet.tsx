@@ -11,7 +11,7 @@ import { HERS } from '../who';
 import { Bell, Trash, Users } from './icons';
 import { RoundButton } from './round-button';
 import { Segmented } from './segmented';
-import { Surface, surfaceStyle, usePalette } from './surface';
+import { hueStyle, Surface, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 import { VoiceField } from './voice-field';
@@ -59,7 +59,7 @@ export function TaskSheet({ task, day, record, sharing, onQuiet, onSave, onRemov
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.wrap}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="غلق" onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24, backgroundColor: p.ground }]}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 24, backgroundColor: p.sheet, boxShadow: p.raised }]}>
           <View style={styles.head}>
             <View>
               <Txt size={22} weight="medium">
@@ -130,8 +130,8 @@ export function TaskSheet({ task, day, record, sharing, onQuiet, onSave, onRemov
               اكتب الوقت هكذا: 18:30
             </Txt>
           )}
-          <Tap style={[surfaceStyle(p, 'raisedSmall', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
-            <Txt size={17} weight="medium" tint={ok ? p.accent : p.faint}>
+          <Tap style={[ok ? hueStyle('blue', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
+            <Txt size={17} weight="medium" tint={ok ? p.ink : p.faint}>
               {task ? 'سجّل' : 'زيد المهمة'}
             </Txt>
           </Tap>
@@ -159,7 +159,7 @@ function Toggle({ label, text, icon: Icon, on, onChange }: ToggleProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(60,70,90,0.42)' },
+  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(6,3,26,0.6)' },
   sheet: { width: '100%', maxWidth: MAX_WIDTH, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, gap: 18 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   input: { width: '100%', height: 56, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 17, ...({ outlineStyle: 'none' } as object) },

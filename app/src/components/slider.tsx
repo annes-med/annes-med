@@ -56,11 +56,11 @@ export function Slider({ value, onChange, label }: Props) {
       onResponderMove={move}
       {...(webKeys as object)}>
       <Surface kind="well" radius={8} style={styles.track} pointerEvents="none">
-        <View style={[styles.fill, { width: `${value * 100}%`, backgroundColor: p.accent }]} />
+        <View style={[styles.fill, { width: `${value * 100}%`, backgroundColor: '#6F8CFF' }]} />
       </Surface>
       <View style={styles.rail} pointerEvents="none">
         <View style={{ width: `${value * 100}%` }} />
-        <Surface kind="raisedSmall" radius={KNOB / 2} style={styles.knob} />
+        <View style={[styles.knob, { borderRadius: KNOB / 2, backgroundColor: p.ink, boxShadow: '0px 3px 10px rgba(80,120,255,0.7)' }]} />
       </View>
     </View>
   );

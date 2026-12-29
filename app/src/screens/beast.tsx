@@ -5,15 +5,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { HardMoment } from '../components/hard-moment';
-import { Bell, Check, Flame, Minus, Plus, Shield, Write } from '../components/icons';
+import { Icon3D, type Icon3DName } from '../components/icon3d';
+import { Bell, Check, Minus, Plus, Write } from '../components/icons';
 import { RoundButton } from '../components/round-button';
-import { Surface, surfaceStyle, usePalette } from '../components/surface';
+import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate } from '../store/dates';
 import { openSettings } from '../store/reminders';
-import { font } from '../theme';
+import { font, type Hue } from '../theme';
 import { daysText, STAGES, type BeastApi } from '../store/use-beast';
+
+const STAGE_LOOK: [Icon3DName, Hue][] = [
+  ['morning', 'gold'],
+  ['evening', 'red'],
+  ['night', 'blue'],
+];
 
 const RING = 236;
 const STROKE = 9;
@@ -39,15 +46,15 @@ export function Beast({ api, bottom }: { api: BeastApi; bottom: number }) {
         <Counter api={api} />
       ) : (
         <View style={styles.intro}>
-          <Flame size={44} color={p.accent} />
+          <Icon3D name="flame" size={96} />
           <Txt size={24} weight="medium" accessibilityRole="header">
             كن وحشا
           </Txt>
           <Txt tint={p.soft} style={{ textAlign: 'center' }}>
             90 يوم، وكل يوم 3 مراحل تكوشيها.
           </Txt>
-          <Tap haptic style={[surfaceStyle(p, 'raisedSmall', 27), styles.button, { alignSelf: 'stretch' }]} onPress={api.begin}>
-            <Txt size={17} weight="medium" tint={p.accent}>
+          <Tap haptic style={[hueStyle('blue', 27), styles.button, { alignSelf: 'stretch' }]} onPress={api.begin}>
+            <Txt size={17} weight="medium">
               ابدا اليوم
             </Txt>
           </Tap>
@@ -69,7 +76,7 @@ function Counter({ api }: { api: BeastApi }) {
         <Txt size={24} weight="medium" accessibilityRole="header">
           كن وحشا
         </Txt>
-        <Flame size={26} color={p.accent} />
+        <Icon3D name="flame" size={42} />
       </View>
 
       <Surface kind="raised" radius={RING / 2} style={styles.ring}>
@@ -80,7 +87,7 @@ function Counter({ api }: { api: BeastApi }) {
               cx={RING / 2}
               cy={RING / 2}
               r={RADIUS}
-              stroke={p.accent}
+              stroke="#FF9A3D"
               strokeWidth={STROKE}
               strokeLinecap="round"
               strokeDasharray={[AROUND * ((days + checked.length / STAGES.length) / goal), AROUND]}
@@ -103,9 +110,9 @@ function Counter({ api }: { api: BeastApi }) {
       </View>
 
       <View style={{ paddingHorizontal: 24, gap: 12 }}>
-        <Tap haptic style={[surfaceStyle(p, 'raised', 30), styles.hard]} onPress={() => setHard(true)}>
-          <Shield size={22} color={p.accent} />
-          <Txt size={18} weight="medium" tint={p.accent}>
+        <Tap haptic style={[hueStyle('red', 32), styles.hard]} onPress={() => setHard(true)}>
+          <Icon3D name="shield" size={34} />
+          <Txt size={18} weight="medium">
             راني ضعيف دركا
           </Txt>
         </Tap>
@@ -117,6 +124,7 @@ function Counter({ api }: { api: BeastApi }) {
         {STAGES.map(({ name, from }, i) => {
           const done = checked.includes(i);
           const early = api.hour < from;
+          const [icon, hue] = STAGE_LOOK[i];
           return (
             <Tap
               key={name}
@@ -125,15 +133,13 @@ function Counter({ api }: { api: BeastApi }) {
               accessibilityLabel={name}
               aria-checked={done}
               disabled={early}
-              style={[surfaceStyle(p, done ? 'well' : 'raisedSmall', 24), styles.stage]}
+              style={[done ? hueStyle(hue, 28) : surfaceStyle(p, 'raised', 28), styles.stage]}
               onPress={() => api.toggleStage(i)}>
-              <Surface kind={done ? 'raisedSmall' : 'well'} radius={16} style={styles.tick}>
-                {done && <Check size={19} color={p.accent} strokeWidth={3} />}
-              </Surface>
+              <Icon3D name={done ? 'done' : icon} size={44} dim={early} />
               <Txt weight={done ? 'medium' : 'regular'} tint={early ? p.faint : p.ink}>
                 {name}
               </Txt>
-              <Txt size={13} tint={early ? p.faint : p.soft}>
+              <Txt size={13} tint={early ? p.faint : done ? p.ink : p.soft}>
                 {early ? `من ${from}:00` : done ? 'فاتت' : 'كوشيها'}
               </Txt>
             </Tap>
@@ -269,7 +275,7 @@ function DaysMap({ api }: { api: BeastApi }) {
             <View key={row} style={{ flexDirection: 'row', gap: 6 }}>
               {api.map.slice(row * 10, row * 10 + 10).map((n, i) => (
                 <View key={i} style={[styles.square, { borderColor: row * 10 + i === today ? p.accent : 'transparent' }]}>
-                  <View style={{ ...StyleSheet.absoluteFill, borderRadius: 5, backgroundColor: n ? p.accent : p.faint, opacity: n ? n / STAGES.length : n === 0 ? 0.5 : 0.2 }} />
+                  <View style={{ ...StyleSheet.absoluteFill, borderRadius: 5, backgroundColor: n ? '#FF9A3D' : p.faint, opacity: n ? n / STAGES.length : n === 0 ? 0.5 : 0.22 }} />
                 </View>
               ))}
             </View>
@@ -327,7 +333,6 @@ const styles = StyleSheet.create({
   square: { flex: 1, aspectRatio: 1, borderRadius: 7, borderWidth: 2, padding: 1 },
   stat: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
   stage: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14 },
-  tick: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   remind: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 28, marginVertical: -8 },
   start: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 28 },
   button: { height: 54, alignItems: 'center', justifyContent: 'center' },

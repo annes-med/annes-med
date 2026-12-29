@@ -9,7 +9,9 @@ import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMixer } from './audio/use-mixer';
-import { Bell, Calendar, Flame, Moon } from './components/icons';
+import { Backdrop } from './components/backdrop';
+import { Calendar, Flame, Moon } from './components/icons';
+import { Icon3D } from './components/icon3d';
 import { Segmented } from './components/segmented';
 import { PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
@@ -21,7 +23,7 @@ import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
 import { useTasks, type Task } from './store/use-tasks';
-import { day, isWeb, MAX_WIDTH, night } from './theme';
+import { glass, isWeb, MAX_WIDTH } from './theme';
 import { HERS } from './who';
 
 if (isWeb) {
@@ -34,7 +36,7 @@ if (isWeb) {
   I18nManager.swapLeftAndRightInRTL(false);
 }
 
-const TABS = 58;
+const TABS = 66;
 
 export function App() {
   const [loaded, error] = useFonts({ Alexandria_300Light, Alexandria_400Regular, Alexandria_500Medium, Alexandria_700Bold });
@@ -60,7 +62,7 @@ function Shell() {
   }, []);
   const tasks = useTasks(arrived);
 
-  const palette = tab === 'sleep' ? night : day;
+  const palette = glass;
   const bottom = (HERS ? 0 : TABS) + insets.bottom + 26;
 
   useEffect(() => {
@@ -70,14 +72,15 @@ function Shell() {
   return (
     <PaletteContext.Provider value={palette}>
       <View style={[styles.outer, { backgroundColor: palette.ground }]}>
-        <StatusBar style={tab === 'sleep' ? 'light' : 'dark'} />
+        <StatusBar style="light" />
+        <Backdrop />
         <View style={styles.phone}>
           {tab === 'today' && <Today api={tasks} bottom={bottom} onQuiet={mixer.pause} />}
           {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
           {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
           {ringing && (
-            <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'raised', 24), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
-              <Bell size={22} color={palette.accent} />
+            <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'bar', 28), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
+              <Icon3D name="bell" size={36} />
               <View style={{ flex: 1 }} accessibilityLiveRegion="assertive">
                 <Txt weight="medium">{ringing.title}</Txt>
                 <Txt size={14} tint={palette.soft}>
@@ -86,10 +89,13 @@ function Shell() {
               </View>
             </Tap>
           )}
-          {!HERS && <View style={[styles.dock, { paddingBottom: insets.bottom + 14, backgroundColor: palette.ground }]}>
+          {!HERS && <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
+            {/* The page fades away under the bar */}
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]} />
             <Segmented
               role="tab"
               height={TABS}
+              kind="bar"
               size={16}
               value={tab}
               onChange={setTab}
@@ -106,9 +112,12 @@ function Shell() {
   );
 }
 
+const FADE = 'linear-gradient(180deg, rgba(18,14,48,0), rgba(18,14,48,0.94) 45%, rgba(18,14,48,0.98))';
+const fade = { experimental_backgroundImage: FADE, ...({ backgroundImage: FADE } as object) };
+
 const styles = StyleSheet.create({
   outer: { flex: 1, alignItems: 'center' },
   phone: { flex: 1, width: '100%', maxWidth: MAX_WIDTH },
   ring: { position: 'absolute', left: 18, right: 18, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 14 },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24, paddingTop: 12 },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingTop: 26 },
 });

@@ -4,7 +4,8 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { clock } from '../audio/voice-types';
-import { night } from '../theme';
+import { glass } from '../theme';
+import { Backdrop } from './backdrop';
 import { PaletteContext, Surface, surfaceStyle } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
@@ -31,7 +32,7 @@ type Props = { words: string; wins: number; onWin: () => void; onClose: () => vo
 
 /** Ten minutes of breathing to let an urge pass. */
 export function HardMoment({ words, wins, onWin, onClose }: Props) {
-  const p = night;
+  const p = glass;
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const [startedAt] = useState(Date.now);
@@ -64,17 +65,17 @@ export function HardMoment({ words, wins, onWin, onClose }: Props) {
   return (
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <PaletteContext.Provider value={p}>
+        <Backdrop />
         <ScrollView
-          style={{ backgroundColor: p.ground }}
           contentContainerStyle={[styles.page, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 28 }]}>
           <Txt size={20} style={{ textAlign: 'center', lineHeight: 34 }}>
             {words}
           </Txt>
           <View style={styles.circle}>
             <Animated.View style={[StyleSheet.absoluteFill, breathing]}>
-              <Surface kind="raised" radius={130} style={{ flex: 1 }} />
+              <Surface kind="raised" hue={over ? 'teal' : 'violet'} radius={130} style={{ flex: 1 }} />
             </Animated.View>
-            <Txt size={over ? 24 : 18} weight="medium" tint={p.accent} style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
+            <Txt size={over ? 24 : 18} weight="medium" tint={p.ink} style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
               {over ? 'غلبتها!' : BREATH[step].name}
             </Txt>
           </View>

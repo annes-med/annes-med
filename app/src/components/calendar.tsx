@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 
 import { DAY_LETTERS, dayNumber, fullDate, monthGrid } from '../store/dates';
 import { SPRING } from './motion';
-import { Surface, surfaceStyle, usePalette } from './surface';
+import { hueStyle, Surface, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 
@@ -52,7 +52,7 @@ export function Calendar({ selected, today, month, marks, onSelect }: Props) {
       </View>
       <Animated.View style={[styles.window, window]}>
         <Animated.View style={roll}>
-          {width > 0 && <Animated.View pointerEvents="none" style={[surfaceStyle(p, 'raisedSmall', 13), styles.key, key]} />}
+          {width > 0 && <Animated.View pointerEvents="none" style={[hueStyle('blue', 21), styles.key, key]} />}
           {weeks.map((days, w) => {
             const hidden = !month && w !== row;
             return (
@@ -73,7 +73,7 @@ export function Calendar({ selected, today, month, marks, onSelect }: Props) {
                       <Txt
                         size={16}
                         weight={on || d === today ? 'bold' : 'regular'}
-                        tint={on ? p.accent : outside ? p.faint : p.ink}
+                        tint={on ? p.ink : outside ? p.faint : p.ink}
                         style={[{ lineHeight: 22 }, d === today && !on && styles.today]}>
                         {dayNumber(d)}
                       </Txt>

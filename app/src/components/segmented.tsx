@@ -3,17 +3,17 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { SPRING } from './motion';
-import { Surface, surfaceStyle, usePalette } from './surface';
+import { hueStyle, Surface, usePalette, type Kind } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 
 type Option<T> = { id: T; name: string; label?: string; icon?: (tint: string) => ReactNode };
-type Props<T> = { options: Option<T>[]; value: T; onChange: (v: T) => void; height?: number; size?: number; role?: 'radio' | 'tab' };
+type Props<T> = { options: Option<T>[]; value: T; onChange: (v: T) => void; height?: number; size?: number; role?: 'radio' | 'tab'; kind?: Kind };
 
 const PAD = 4;
 
 /** Options pressed into the surface, with one raised key that slides to the chosen one. */
-export function Segmented<T extends string | number>({ options, value, onChange, height = 46, size = 15, role = 'radio' }: Props<T>) {
+export function Segmented<T extends string | number>({ options, value, onChange, height = 46, size = 15, role = 'radio', kind = 'well' }: Props<T>) {
   const p = usePalette();
   const [width, setWidth] = useState(0);
   const found = options.findIndex((o) => o.id === value);
@@ -28,7 +28,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
 
   return (
     <Surface
-      kind="well"
+      kind={kind}
       radius={height / 2}
       style={{ height, padding: PAD, flexDirection: 'row' }}
       accessibilityRole={role === 'tab' ? 'tablist' : 'radiogroup'}
@@ -36,7 +36,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
       {width > 0 && found >= 0 && (
         <Animated.View
           pointerEvents="none"
-          style={[surfaceStyle(p, 'raisedSmall', (height - PAD * 2) / 2), styles.key, { width: cell, height: height - PAD * 2 }, slide]}
+          style={[hueStyle('blue', (height - PAD * 2) / 2), styles.key, { width: cell, height: height - PAD * 2 }, slide]}
         />
       )}
       {options.map((o) => {
@@ -52,7 +52,7 @@ export function Segmented<T extends string | number>({ options, value, onChange,
             hitSlop={{ top: 6, bottom: 6 }}
             style={styles.option}
             onPress={() => onChange(o.id)}>
-            {o.icon && <View>{o.icon(on ? p.accent : p.soft)}</View>}
+            {o.icon && <View>{o.icon(on ? p.ink : p.soft)}</View>}
             <Txt size={size} weight={on ? 'medium' : 'regular'} tint={tint} numberOfLines={1}>
               {o.name}
             </Txt>

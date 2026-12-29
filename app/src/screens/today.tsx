@@ -6,10 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVoice } from '../audio/voice-player';
 import { clock, type Voice } from '../audio/voice-types';
 import { Calendar } from '../components/calendar';
-import { Back, Bell, Check, Left, Mic, Pause, Play, Plus, Right, Trash } from '../components/icons';
+import { Back, Bell, Left, Mic, Pause, Play, Plus, Right, Trash } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
-import { Surface, surfaceStyle, usePalette } from '../components/surface';
+import { Icon3D } from '../components/icon3d';
+import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { TaskSheet } from '../components/task-sheet';
 import { Txt } from '../components/txt';
@@ -101,17 +102,17 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
           <Calendar selected={day} today={today} month={view === 'month'} marks={api.marks} onSelect={select} />
 
           <View style={[styles.between, { gap: 14 }]}>
-            <Surface kind="well" radius={20} style={styles.summary}>
+            <Surface kind="well" radius={27} style={styles.summary}>
               <View style={[styles.bar, { backgroundColor: list.length ? p.accent : p.faint }]} />
               <Txt size={15} tint={list.length ? p.ink : p.soft}>
                 {api.ready ? summary(left, list.length) : ''}
               </Txt>
             </Surface>
             <RoundButton size={54} label="زيد مهمة بصوتك" onPress={() => setSheet({ record: true })}>
-              <Mic size={22} color={p.accent} />
+              <Mic size={22} color={p.ink} />
             </RoundButton>
             <RoundButton size={54} label="زيد مهمة" onPress={() => setSheet({})}>
-              <Plus size={24} color={p.accent} />
+              <Plus size={24} color={p.ink} />
             </RoundButton>
           </View>
         </Surface>
@@ -144,7 +145,7 @@ export function Today({ api, bottom, onQuiet }: { api: TasksApi; bottom: number;
       </ScrollView>
 
       {removed && (
-        <Animated.View entering={FadeIn} exiting={FadeOut} style={[surfaceStyle(p, 'raised', 22), styles.toast, { bottom: bottom + 14 }]}>
+        <Animated.View entering={FadeIn} exiting={FadeOut} style={[surfaceStyle(p, 'bar', 28), styles.toast, { bottom: bottom + 14 }]}>
           <Txt size={15} numberOfLines={1} style={{ flex: 1 }}>
             {removed.task.daily ? 'تمسحت من كل الأيام' : 'تمسحت'}: {removed.task.title}
           </Txt>
@@ -193,6 +194,7 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const late = !task.daily && !done && task.date < today;
   const from = task.by === 'her' ? 'من زوجتي' : task.by === 'him' ? 'من زوجي' : !HERS && task.shared ? 'مشتركة' : '';
   const kind = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${run} أيام ورا بعض` : 'كل يوم') : '';
+  const hue = late ? 'red' : task.by ? 'pink' : task.daily ? 'teal' : task.time ? 'blue' : 'gold';
   const note = [kind, from].filter(Boolean).join('، ');
 
   return (
@@ -203,22 +205,23 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
         accessibilityRole="checkbox"
         accessibilityLabel={task.title}
         aria-checked={done}
-        style={[surfaceStyle(p, done ? 'well' : 'raisedSmall', 17), styles.check, future && { opacity: 0.5 }]}
+        style={[surfaceStyle(p, 'raisedSmall', 26), styles.check, future && { opacity: 0.5 }]}
         onPress={onToggle}>
         {done ? (
           <Animated.View entering={FadeIn.duration(160)}>
-            <Check size={22} color={p.accent} strokeWidth={2.8} />
+            <Icon3D name="done" size={38} />
           </Animated.View>
         ) : (
           <View />
         )}
       </Tap>
+      <View style={[done ? surfaceStyle(p, 'well', 30) : hueStyle(hue, 30), styles.pill]}>
       <Tap style={styles.title} accessibilityLabel={`تعديل: ${task.title}`} onPress={onEdit}>
         <Txt size={17} tint={done ? p.soft : p.ink} style={done && { textDecorationLine: 'line-through' }}>
           {task.title}
         </Txt>
         {note !== '' && (
-          <Txt size={13} tint={late ? p.accent : p.soft}>
+          <Txt size={13} tint={done ? p.faint : 'rgba(246,244,255,0.8)'}>
             {note}
           </Txt>
         )}
@@ -227,7 +230,7 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
       {task.time && (
         <View style={styles.time}>
           {task.remind && !done && !late && <Bell size={15} color={p.accent} />}
-          <Txt size={15} tint={p.soft}>
+          <Txt size={16} weight="medium" tint={done ? p.soft : p.ink}>
             {task.time}
           </Txt>
         </View>
@@ -235,10 +238,11 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
       {done && (
         <Animated.View entering={FadeIn.duration(180)}>
           <Tap haptic accessibilityLabel={`امسح: ${task.title}`} style={styles.trash} onPress={onRemove}>
-            <Trash size={20} color={p.accent} />
+            <Trash size={20} color={p.soft} />
           </Tap>
         </Animated.View>
       )}
+      </View>
     </Animated.View>
   );
 }
@@ -264,9 +268,10 @@ const styles = StyleSheet.create({
   arrow: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   summary: { flex: 1, height: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
   bar: { width: 3, height: 20, borderRadius: 2 },
-  list: { paddingHorizontal: 30, paddingTop: 26, gap: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 58, gap: 14 },
-  check: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  list: { paddingHorizontal: 18, paddingTop: 26, gap: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  check: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  pill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 20, paddingVertical: 7 },
   title: { flex: 1, minHeight: 46, justifyContent: 'center', alignItems: 'flex-start' },
   voice: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 12 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 6 },

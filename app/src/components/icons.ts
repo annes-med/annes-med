@@ -1,27 +1,3 @@
-import AudioLines from 'lucide-react-native/icons/audio-lines';
-import Bug from 'lucide-react-native/icons/bug';
-import CloudLightning from 'lucide-react-native/icons/cloud-lightning';
-import CloudRain from 'lucide-react-native/icons/cloud-rain';
-import Droplets from 'lucide-react-native/icons/droplets';
-import Fan from 'lucide-react-native/icons/fan';
-import Flame from 'lucide-react-native/icons/flame';
-import Waves from 'lucide-react-native/icons/waves';
-import Wind from 'lucide-react-native/icons/wind';
-
-import type { SoundId } from '../audio/sounds';
-
-export const soundIcon: Record<SoundId, typeof Wind> = {
-  rain: CloudRain,
-  wind: Wind,
-  sea: Waves,
-  thunder: CloudLightning,
-  river: Droplets,
-  fire: Flame,
-  crickets: Bug,
-  fan: Fan,
-  brown: AudioLines,
-};
-
 export { default as Bell } from 'lucide-react-native/icons/bell';
 export { default as Calendar } from 'lucide-react-native/icons/calendar-days';
 export { default as Check } from 'lucide-react-native/icons/check';

@@ -174,11 +174,33 @@ const noor = threeColours({
   scene: { sky: '#08382D', far: '#17604F', near: '#0E4A3C' },
 });
 
+/** Pomegranate, its blossom, and pistachio. */
+const rumman = threeColours({
+  dark: true,
+  ground: '#4E0F26',
+  rgb: '78,15,38',
+  sheet: '#450C21',
+  ink: '#FFF1F0',
+  soft: '#E9BFC6',
+  faint: '#B27889',
+  accent: '#C9F26B',
+  card: '#611833',
+  button: '#7E2847',
+  hollow: '#390818',
+  second: '#F6CDD0',
+  barInk: '#4E0F26',
+  pop: '#C9F26B',
+  popInk: '#34101C',
+  tones: { blue: ['#F6CDD0', '#4E0F26'], teal: ['#FBE6DF', '#4E0F26'], violet: ['#2E0613', '#FFF1F0'], gold: ['#8C2F50', '#FFFFFF'], pink: ['#E79AA8', '#3A0A1B'] },
+  scene: { sky: '#2A0512', far: '#5F1A35', near: '#430D24' },
+});
+
 export const LOOKS = {
   glass: { name: 'زجاجي', palette: glass, colours: ['#120E30', '#6B4FD0', '#FFC256'] },
   luma: { name: 'بيج', palette: luma, colours: ['#E3D8C5', '#4B5A3C', '#FF8F3A'] },
   vexa: { name: 'فسفوري', palette: vexa, colours: ['#111A2B', '#9AA4B2', '#3DFF8B'] },
   noor: { name: 'زمردي', palette: noor, colours: ['#0F5B4A', '#F3EAD8', '#FFD60A'] },
+  rumman: { name: 'رمان', palette: rumman, colours: ['#4E0F26', '#F6CDD0', '#C9F26B'] },
 };
 export type Look = keyof typeof LOOKS;
 

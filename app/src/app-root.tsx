@@ -12,8 +12,9 @@ import { useMixer } from './audio/use-mixer';
 import { Backdrop } from './components/backdrop';
 import { Calendar, Bed, Flame, Mosque, Note } from './components/icons';
 import { Icon3D } from './components/icon3d';
+import { LookContext, LookPicker } from './components/look-picker';
 import { Segmented } from './components/segmented';
-import { PaletteContext, surfaceStyle } from './components/surface';
+import { onBar, PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
 import { Txt } from './components/txt';
 import { Beast } from './screens/beast';
@@ -31,7 +32,8 @@ import { usePrayers } from './store/use-prayers';
 import { useTasks } from './store/use-tasks';
 import { planWidget } from './store/widget-plan';
 import { homeWidget } from '../modules/home-widget';
-import { glass, isWeb, MAX_WIDTH } from './theme';
+import { COMPARING, useLook } from './store/use-look';
+import { isWeb, LOOKS, MAX_WIDTH } from './theme';
 
 if (isWeb) {
   document.documentElement.dir = 'rtl';
@@ -86,7 +88,9 @@ function Shell() {
     if (place === 'voice') setRecord(true);
   });
 
-  const palette = glass;
+  const style = useLook();
+  const palette = LOOKS[style.look].palette;
+  const bar = onBar(palette);
   const bottom = TABS + insets.bottom + 26;
 
   useEffect(() => {
@@ -95,10 +99,16 @@ function Shell() {
 
   return (
     <PaletteContext.Provider value={palette}>
+      <LookContext.Provider value={style}>
       <View style={[styles.outer, { backgroundColor: palette.ground }]}>
-        <StatusBar style="light" />
+        <StatusBar style={palette.dark ? 'light' : 'dark'} />
         <Backdrop />
         <View style={styles.phone}>
+          {COMPARING && (
+            <View style={{ padding: 10, paddingBottom: 0 }}>
+              <LookPicker />
+            </View>
+          )}
           {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} record={record} onRecord={recordTaken} onApps={() => setApps({})} />}
           {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
           {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
@@ -109,8 +119,8 @@ function Shell() {
             <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'bar', 28), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
               <Icon3D name="bell" size={36} />
               <View style={{ flex: 1 }} accessibilityLiveRegion="assertive">
-                <Txt weight="medium">{ringing.title}</Txt>
-                <Txt size={14} tint={palette.soft}>
+                <Txt weight="medium" tint={bar.ink}>{ringing.title}</Txt>
+                <Txt size={14} tint={bar.soft}>
                   {ringing.body ?? 'حان وقت المهمة'}
                 </Txt>
               </View>
@@ -118,7 +128,7 @@ function Shell() {
           )}
           <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
             {/* The page fades away under the bar */}
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]} />
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { experimental_backgroundImage: palette.fade, ...({ backgroundImage: palette.fade } as object) }]} />
             <Segmented
               role="tab"
               height={TABS}
@@ -138,12 +148,10 @@ function Shell() {
           </View>
         </View>
       </View>
+      </LookContext.Provider>
     </PaletteContext.Provider>
   );
 }
-
-const FADE = 'linear-gradient(180deg, rgba(18,14,48,0), rgba(18,14,48,0.94) 45%, rgba(18,14,48,0.98))';
-const fade = { experimental_backgroundImage: FADE, ...({ backgroundImage: FADE } as object) };
 
 const styles = StyleSheet.create({
   outer: { flex: 1, alignItems: 'center' },

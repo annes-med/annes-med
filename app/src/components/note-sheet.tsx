@@ -12,7 +12,8 @@ import { Tap } from './tap';
 import { Txt } from './txt';
 import { VoiceField } from './voice-field';
 
-const COLORS: Record<Hue, string> = { violet: 'بنفسجي', blue: 'أزرق', teal: 'أخضر', gold: 'ذهبي', red: 'أحمر', pink: 'وردي' };
+type NoteHue = Exclude<Hue, 'key'>;
+const COLORS: Record<NoteHue, string> = { violet: 'بنفسجي', blue: 'أزرق', teal: 'أخضر', gold: 'ذهبي', red: 'أحمر', pink: 'وردي' };
 
 type Props = { note?: Note; record?: boolean; onQuiet: () => void; onSave: (draft: NoteDraft) => void; onRemove: () => void; onClose: () => void };
 
@@ -35,8 +36,8 @@ export function NoteSheet({ note, record, onQuiet, onSave, onRemove, onClose }: 
       onClose={() => (ok && changed ? submit() : onClose())}
       side={
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Tap haptic accessibilityRole="switch" aria-checked={pinned} accessibilityLabel="ثبتها الفوق" style={[pinned ? hueStyle('blue', 24) : surfaceStyle(p, 'raisedSmall', 24), styles.pin]} onPress={() => setPinned(!pinned)}>
-            <PinTop size={20} color={pinned ? p.ink : p.accent} />
+          <Tap haptic accessibilityRole="switch" aria-checked={pinned} accessibilityLabel="ثبتها الفوق" style={[pinned ? hueStyle(p, 'key', 24) : surfaceStyle(p, 'raisedSmall', 24), styles.pin]} onPress={() => setPinned(!pinned)}>
+            <PinTop size={20} color={pinned ? p.hues.key.ink : p.accent} />
           </Tap>
           {note && (
             <RoundButton label="امسح الملاحظة" onPress={onRemove}>
@@ -59,14 +60,14 @@ export function NoteSheet({ note, record, onQuiet, onSave, onRemove, onClose }: 
       </Surface>
       <VoiceField voice={voice} auto={record} onChange={setVoice} onText={(said) => setText((now) => `${now.trim()} ${said}`.trim())} onBusy={setBusy} onQuiet={onQuiet} />
       <View accessibilityRole="radiogroup" accessibilityLabel="اللون" style={styles.colors}>
-        {(Object.keys(COLORS) as Hue[]).map((h) => (
+        {(Object.keys(COLORS) as NoteHue[]).map((h) => (
           <Tap key={h} haptic accessibilityRole="radio" aria-checked={h === hue} accessibilityLabel={COLORS[h]} style={styles.color} onPress={() => setHue(h)}>
-            <View style={[hueStyle(h, 16), { width: 32, height: 32 }, h === hue && { outlineWidth: 2.5, outlineStyle: 'solid', outlineColor: p.ink, outlineOffset: 3 }]} />
+            <View style={[hueStyle(p, h, 16), { width: 32, height: 32 }, h === hue && { outlineWidth: 2.5, outlineStyle: 'solid', outlineColor: p.ink, outlineOffset: 3 }]} />
           </Tap>
         ))}
       </View>
-      <Tap style={[ok ? hueStyle('blue', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
-        <Txt size={17} weight="medium" tint={ok ? p.ink : p.faint}>
+      <Tap style={[ok ? hueStyle(p, 'key', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
+        <Txt size={17} weight="medium" tint={ok ? p.hues.key.ink : p.faint}>
           احفظ
         </Txt>
       </Tap>

@@ -7,7 +7,7 @@ import { Icon3D } from '../components/icon3d';
 import { Mic, PinTop, Plus } from '../components/icons';
 import { NoteSheet } from '../components/note-sheet';
 import { RoundButton } from '../components/round-button';
-import { hueStyle, Surface, usePalette } from '../components/surface';
+import { hueStyle, onHue, PaletteContext, Surface, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { Undo } from '../components/undo';
@@ -51,22 +51,27 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
           </Surface>
         )}
 
-        {list.map((note) => (
-          <Animated.View key={note.id} entering={FadeIn.duration(200)} layout={LinearTransition.duration(220)} style={[hueStyle(note.hue, 28), styles.note]}>
+        {list.map((note) => {
+          const q = onHue(p, note.hue);
+          return (
+          <PaletteContext.Provider key={note.id} value={q}>
+          <Animated.View entering={FadeIn.duration(200)} layout={LinearTransition.duration(220)} style={[hueStyle(p, note.hue, 28), styles.note]}>
             <Tap accessibilityLabel={`افتح: ${note.text || 'تسجيل صوتي'}`} style={{ flex: 1, gap: 6 }} onPress={() => setSheet({ note })}>
               <Txt size={17} numberOfLines={6}>
                 {note.text || 'تسجيل صوتي'}
               </Txt>
               <View style={styles.foot}>
-                {note.pinned && <PinTop size={14} color={p.ink} />}
-                <Txt size={13} tint="rgba(246,244,255,0.8)">
+                {note.pinned && <PinTop size={14} color={q.ink} />}
+                <Txt size={13} tint={q.soft}>
                   {dayOfTime(note.at)}
                 </Txt>
               </View>
             </Tap>
             {note.voice && <VoiceButton voice={note.voice} title={note.text || 'تسجيل صوتي'} />}
           </Animated.View>
-        ))}
+          </PaletteContext.Provider>
+          );
+        })}
 
         {api.notes.length === 0 && (
           <View style={styles.empty}>

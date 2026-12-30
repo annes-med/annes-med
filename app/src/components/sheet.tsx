@@ -14,7 +14,7 @@ export function Sheet({ title, note, side, onClose, children }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.wrap, { paddingTop: insets.top + 20 }]}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.wrap, { paddingTop: insets.top + 20, backgroundColor: p.shade }]}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="غلق" onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 24, backgroundColor: p.sheet, boxShadow: p.raised }]}>
           <View style={styles.head}>
@@ -38,7 +38,7 @@ export function Sheet({ title, note, side, onClose, children }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(6,3,26,0.6)' },
+  wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   sheet: { flexShrink: 1, width: '100%', maxWidth: MAX_WIDTH, borderTopLeftRadius: 32, borderTopRightRadius: 32, padding: 24, gap: 18 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
 });

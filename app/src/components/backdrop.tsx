@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { glass } from '../theme';
+import { usePalette } from './surface';
 
 /** Coloured lights behind the glass: where each one sits, how far it reaches, and how strong it is. */
 const LIGHTS = [
@@ -12,8 +12,10 @@ const LIGHTS = [
 ];
 
 export function Backdrop() {
+  const p = usePalette();
+  if (p.flat) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: p.ground }]} />;
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: glass.ground }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: p.ground }]}>
       <Svg width="100%" height="100%">
         <Defs>
           {LIGHTS.map((l) => (

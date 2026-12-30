@@ -4,9 +4,8 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { clock } from '../audio/voice-types';
-import { glass } from '../theme';
 import { Backdrop } from './backdrop';
-import { PaletteContext, Surface, surfaceStyle } from './surface';
+import { Surface, surfaceStyle, usePalette, onHue } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 
@@ -32,7 +31,7 @@ type Props = { words: string; wins: number; onWin: () => void; onClose: () => vo
 
 /** Ten minutes of breathing to let an urge pass. */
 export function HardMoment({ words, wins, onWin, onClose }: Props) {
-  const p = glass;
+  const p = usePalette();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const [startedAt] = useState(Date.now);
@@ -64,7 +63,7 @@ export function HardMoment({ words, wins, onWin, onClose }: Props) {
 
   return (
     <Modal animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <PaletteContext.Provider value={p}>
+      <View style={{ flex: 1 }}>
         <Backdrop />
         <ScrollView
           contentContainerStyle={[styles.page, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 28 }]}>
@@ -75,7 +74,7 @@ export function HardMoment({ words, wins, onWin, onClose }: Props) {
             <Animated.View style={[StyleSheet.absoluteFill, breathing]}>
               <Surface kind="raised" hue={over ? 'teal' : 'violet'} radius={130} style={{ flex: 1 }} />
             </Animated.View>
-            <Txt size={over ? 24 : 18} weight="medium" tint={p.ink} style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
+            <Txt size={over ? 24 : 18} weight="medium" tint={onHue(p, over ? 'teal' : 'violet').ink} style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
               {over ? 'غلبتها!' : BREATH[step].name}
             </Txt>
           </View>
@@ -95,7 +94,7 @@ export function HardMoment({ words, wins, onWin, onClose }: Props) {
             </Txt>
           </Tap>
         </ScrollView>
-      </PaletteContext.Provider>
+      </View>
     </Modal>
   );
 }

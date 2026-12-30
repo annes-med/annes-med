@@ -116,8 +116,8 @@ export function TaskSheet({ task, day, record, onQuiet, onSave, onRemove, onClos
           اكتب الوقت هكذا: 18:30
         </Txt>
       )}
-      <Tap style={[ok ? hueStyle('blue', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
-        <Txt size={17} weight="medium" tint={ok ? p.ink : p.faint}>
+      <Tap style={[ok ? hueStyle(p, 'key', 27) : surfaceStyle(p, 'well', 27), styles.save]} disabled={!ok} haptic onPress={submit}>
+        <Txt size={17} weight="medium" tint={ok ? p.hues.key.ink : p.faint}>
           {task ? 'سجّل' : 'زيد المهمة'}
         </Txt>
       </Tap>

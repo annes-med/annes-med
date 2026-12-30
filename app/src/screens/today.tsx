@@ -5,10 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Calendar } from '../components/calendar';
 import { Back, Bell, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
+import { LookPicker } from '../components/look-picker';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Icon3D } from '../components/icon3d';
-import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
+import { hueStyle, onHue, PaletteContext, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { TaskSheet } from '../components/task-sheet';
 import { Txt } from '../components/txt';
@@ -82,7 +83,7 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
 
           <View style={styles.date}>
             <Animated.View key={day} entering={FadeIn.duration(320)}>
-              <Txt size={92} weight="light" maxFontSizeMultiplier={1} style={styles.number}>
+              <Txt size={92} weight={p.flat ? 'bold' : 'light'} tint={p.flat ? p.accent : p.ink} maxFontSizeMultiplier={1} style={styles.number}>
                 {dayNumber(day)}
               </Txt>
             </Animated.View>
@@ -159,6 +160,7 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
               <Left size={20} color={p.soft} />
             </Tap>
           )}
+          <LookPicker />
           <WidgetCard data={widget} today={today} />
         </View>
       </ScrollView>
@@ -209,6 +211,8 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const note = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${daysText(run)} ورا بعض` : 'كل يوم') : '';
   const hue = late ? 'red' : task.daily ? 'teal' : task.time ? 'blue' : 'gold';
 
+  const q = done ? p : onHue(p, hue);
+
   return (
     <Animated.View layout={LinearTransition.duration(220)} style={styles.row}>
       <Tap
@@ -227,13 +231,14 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
           <View />
         )}
       </Tap>
-      <View style={[done ? surfaceStyle(p, 'well', 30) : hueStyle(hue, 30), styles.pill]}>
+      <PaletteContext.Provider value={q}>
+      <View style={[done ? surfaceStyle(p, 'well', 30) : hueStyle(p, hue, 30), styles.pill]}>
       <Tap style={styles.title} accessibilityLabel={`تعديل: ${task.title}`} onPress={onEdit}>
-        <Txt size={17} tint={done ? p.soft : p.ink} style={done && { textDecorationLine: 'line-through' }}>
+        <Txt size={17} tint={done ? q.soft : q.ink} style={done && { textDecorationLine: 'line-through' }}>
           {task.title}
         </Txt>
         {note !== '' && (
-          <Txt size={13} tint={done ? p.faint : 'rgba(246,244,255,0.8)'}>
+          <Txt size={13} tint={done ? q.faint : q.soft}>
             {note}
           </Txt>
         )}
@@ -241,8 +246,8 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
       {task.voice && <VoiceButton voice={task.voice} title={task.title} />}
       {task.time && (
         <View style={styles.time}>
-          {task.remind && !done && !late && <Bell size={15} color={p.accent} />}
-          <Txt size={16} weight="medium" tint={done ? p.soft : p.ink}>
+          {task.remind && !done && !late && <Bell size={15} color={q.accent} />}
+          <Txt size={16} weight="medium" tint={done ? q.soft : q.ink}>
             {task.time}
           </Txt>
         </View>
@@ -250,11 +255,12 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
       {done && (
         <Animated.View entering={FadeIn.duration(180)}>
           <Tap haptic accessibilityLabel={`امسح: ${task.title}`} style={styles.trash} onPress={onRemove}>
-            <Trash size={20} color={p.soft} />
+            <Trash size={20} color={q.soft} />
           </Tap>
         </Animated.View>
       )}
       </View>
+      </PaletteContext.Provider>
     </Animated.View>
   );
 }

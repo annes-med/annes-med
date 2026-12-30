@@ -99,10 +99,10 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
                 accessibilityRole="switch"
                 accessibilityLabel={name}
                 aria-checked={on}
-                style={[on ? hueStyle(hue, 28) : surfaceStyle(p, 'raised', 28), styles.tile]}
+                style={[on ? hueStyle(p, hue, 28) : surfaceStyle(p, 'raised', 28), styles.tile]}
                 onPress={() => api.toggleSound(id)}>
                 <Icon3D name={icon} size={42} dim={!on} />
-                <Txt size={14} tint={on ? p.ink : p.soft} numberOfLines={1}>
+                <Txt size={14} tint={on ? p.hues[hue].ink : p.soft} numberOfLines={1}>
                   {name}
                 </Txt>
               </Tap>
@@ -134,9 +134,9 @@ export function Sleep({ api, bottom }: { api: MixerApi; bottom: number }) {
                   key={preset.name}
                   haptic
                   aria-pressed={on}
-                  style={[on ? hueStyle('violet', 27) : surfaceStyle(p, 'raisedSmall', 27), styles.preset]}
+                  style={[on ? hueStyle(p, 'violet', 27) : surfaceStyle(p, 'raisedSmall', 27), styles.preset]}
                   onPress={() => api.applyPreset(preset.mix)}>
-                  <Txt size={15} tint={p.ink}>
+                  <Txt size={15} tint={on ? p.hues.violet.ink : p.ink}>
                     {preset.name}
                   </Txt>
                 </Tap>
@@ -165,8 +165,8 @@ function Timer({ api, ready }: { api: MixerApi; ready: boolean }) {
           <Tap haptic style={[surfaceStyle(p, 'raisedSmall', 29), styles.action]} disabled={api.secondsLeft > (LONGEST - STEP) * 60} onPress={() => api.addTime(STEP)}>
             <Txt weight="medium">زيد 5 دقايق</Txt>
           </Tap>
-          <Tap haptic style={[hueStyle('red', 29), styles.action]} onPress={api.stopTimer}>
-            <Txt weight="medium">وقف العداد</Txt>
+          <Tap haptic style={[hueStyle(p, 'red', 29), styles.action]} onPress={api.stopTimer}>
+            <Txt weight="medium" tint={p.hues.red.ink}>وقف العداد</Txt>
           </Tap>
         </View>
       </Animated.View>
@@ -187,9 +187,9 @@ function Timer({ api, ready }: { api: MixerApi; ready: boolean }) {
         </RoundButton>
       </View>
       <Segmented height={50} options={TIMES} value={api.minutes} onChange={api.chooseMinutes} />
-      <Tap haptic disabled={!ready} style={[ready ? hueStyle('blue', 31) : surfaceStyle(p, 'well', 31), styles.start]} onPress={api.startTimer}>
-        <TimerIcon size={22} color={ready ? p.ink : p.faint} />
-        <Txt size={18} weight="medium" tint={ready ? p.ink : p.soft}>
+      <Tap haptic disabled={!ready} style={[ready ? hueStyle(p, 'key', 31) : surfaceStyle(p, 'well', 31), styles.start]} onPress={api.startTimer}>
+        <TimerIcon size={22} color={ready ? p.hues.key.ink : p.faint} />
+        <Txt size={18} weight="medium" tint={ready ? p.hues.key.ink : p.soft}>
           {ready ? 'ابدا العداد' : 'اختار صوت باش تبدا العداد'}
         </Txt>
       </Tap>

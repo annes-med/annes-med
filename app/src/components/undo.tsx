@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { surfaceStyle, usePalette } from './surface';
+import { onBar, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 
@@ -10,7 +10,7 @@ type Props = { text: string; bottom: number; onUndo: () => void; onGone: () => v
 
 /** Says what was deleted and gives six seconds to bring it back. Give it a key, so each deletion starts its own time. */
 export function Undo({ text, bottom, onUndo, onGone }: Props) {
-  const p = usePalette();
+  const p = onBar(usePalette());
   useEffect(() => {
     const timer = setTimeout(onGone, 6000);
     return () => clearTimeout(timer);
@@ -19,7 +19,7 @@ export function Undo({ text, bottom, onUndo, onGone }: Props) {
   }, []);
   return (
     <Animated.View entering={FadeIn} exiting={FadeOut} style={[surfaceStyle(p, 'bar', 28), styles.toast, { bottom: bottom + 14 }]}>
-      <Txt size={15} numberOfLines={1} style={{ flex: 1 }}>
+      <Txt size={15} tint={p.ink} numberOfLines={1} style={{ flex: 1 }}>
         {text}
       </Txt>
       <Tap style={styles.undo} onPress={onUndo}>

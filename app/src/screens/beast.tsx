@@ -53,8 +53,8 @@ export function Beast({ api, bottom }: { api: BeastApi; bottom: number }) {
           <Txt tint={p.soft} style={{ textAlign: 'center' }}>
             90 يوم، وكل يوم 3 مراحل تكوشيها.
           </Txt>
-          <Tap haptic style={[hueStyle('blue', 27), styles.button, { alignSelf: 'stretch' }]} onPress={api.begin}>
-            <Txt size={17} weight="medium">
+          <Tap haptic style={[hueStyle(p, 'key', 27), styles.button, { alignSelf: 'stretch' }]} onPress={api.begin}>
+            <Txt size={17} weight="medium" tint={p.hues.key.ink}>
               ابدا اليوم
             </Txt>
           </Tap>
@@ -87,7 +87,7 @@ function Counter({ api }: { api: BeastApi }) {
               cx={RING / 2}
               cy={RING / 2}
               r={RADIUS}
-              stroke="#FF9A3D"
+              stroke={p.flat ? p.fill : '#FF9A3D'}
               strokeWidth={STROKE}
               strokeLinecap="round"
               strokeDasharray={[AROUND * ((days + checked.length / STAGES.length) / goal), AROUND]}
@@ -110,9 +110,9 @@ function Counter({ api }: { api: BeastApi }) {
       </View>
 
       <View style={{ paddingHorizontal: 24, gap: 12 }}>
-        <Tap haptic style={[hueStyle('red', 32), styles.hard]} onPress={() => setHard(true)}>
+        <Tap haptic style={[hueStyle(p, 'red', 32), styles.hard]} onPress={() => setHard(true)}>
           <Icon3D name="shield" size={34} />
-          <Txt size={18} weight="medium">
+          <Txt size={18} weight="medium" tint={p.hues.red.ink}>
             راني ضعيف دركا
           </Txt>
         </Tap>
@@ -133,13 +133,13 @@ function Counter({ api }: { api: BeastApi }) {
               accessibilityLabel={name}
               aria-checked={done}
               disabled={early}
-              style={[done ? hueStyle(hue, 28) : surfaceStyle(p, 'raised', 28), styles.stage]}
+              style={[done ? hueStyle(p, hue, 28) : surfaceStyle(p, 'raised', 28), styles.stage]}
               onPress={() => api.toggleStage(i)}>
               <Icon3D name={done ? 'done' : icon} size={44} dim={early} />
-              <Txt weight={done ? 'medium' : 'regular'} tint={early ? p.faint : p.ink}>
+              <Txt weight={done ? 'medium' : 'regular'} tint={early ? p.faint : done ? p.hues[hue].ink : p.ink}>
                 {name}
               </Txt>
-              <Txt size={13} tint={early ? p.faint : done ? p.ink : p.soft}>
+              <Txt size={13} tint={early ? p.faint : done ? p.hues[hue].ink : p.soft}>
                 {early ? `من ${from}:00` : done ? 'فاتت' : 'كوشيها'}
               </Txt>
             </Tap>
@@ -275,7 +275,7 @@ function DaysMap({ api }: { api: BeastApi }) {
             <View key={row} style={{ flexDirection: 'row', gap: 6 }}>
               {api.map.slice(row * 10, row * 10 + 10).map((n, i) => (
                 <View key={i} style={[styles.square, { borderColor: row * 10 + i === today ? p.accent : 'transparent' }]}>
-                  <View style={{ ...StyleSheet.absoluteFill, borderRadius: 5, backgroundColor: n ? '#FF9A3D' : p.faint, opacity: n ? n / STAGES.length : n === 0 ? 0.5 : 0.22 }} />
+                  <View style={{ ...StyleSheet.absoluteFill, borderRadius: 5, backgroundColor: n ? (p.flat ? p.fill : '#FF9A3D') : p.faint, opacity: n ? n / STAGES.length : n === 0 ? 0.5 : 0.22 }} />
                 </View>
               ))}
             </View>

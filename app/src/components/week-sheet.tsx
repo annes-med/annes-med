@@ -54,8 +54,8 @@ export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: B
       <View style={styles.chart}>
         {days.map(({ day, ahead, done: d, total: t }, i) => (
           <View key={day} style={{ flex: 1, alignItems: 'center', gap: 6 }} accessible accessibilityLabel={ahead ? `${fullDate(day)}: مازال` : `${fullDate(day)}: ${d} من ${t}`}>
-            <View style={[styles.track, { backgroundColor: ahead ? 'rgba(134,128,180,0.1)' : 'rgba(134,128,180,0.26)' }]}>
-              {!ahead && d > 0 && <View style={[styles.fill, { height: Math.max(8, (d / t) * HEIGHT) }]} />}
+            <View style={[styles.track, { backgroundColor: `${p.faint}${ahead ? '1C' : '48'}` }]}>
+              {!ahead && d > 0 && <View style={[styles.fill, { backgroundColor: p.fill, height: Math.max(8, (d / t) * HEIGHT) }]} />}
             </View>
             <Txt size={13} weight={day === today ? 'bold' : 'regular'} tint={day === today ? p.ink : p.soft}>
               {DAY_LETTERS[i]}
@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
   total: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   chart: { flexDirection: 'row' },
   track: { width: 22, height: HEIGHT, borderRadius: 6, justifyContent: 'flex-end', overflow: 'hidden' },
-  fill: { borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: '#6F8CFF' },
+  fill: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 16 },
 });

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon3D, type Icon3DName } from '../components/icon3d';
 import { Bell, BellOff, Pin } from '../components/icons';
 import { Sheet } from '../components/sheet';
-import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
+import { hueStyle, onHue, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate, todayKey } from '../store/dates';
@@ -36,8 +36,8 @@ export function Prayers({ api, bottom }: { api: PrayersApi; bottom: number }) {
             <Txt tint={p.soft} style={{ textAlign: 'center' }}>
               اختار ولايتك مرة وحدة، والأوقات تتحسب في الهاتف حتى بلا أنترنت.
             </Txt>
-            <Tap haptic style={[hueStyle('blue', 27), styles.button]} onPress={() => setChoosing(true)}>
-              <Txt size={17} weight="medium">
+            <Tap haptic style={[hueStyle(p, 'key', 27), styles.button]} onPress={() => setChoosing(true)}>
+              <Txt size={17} weight="medium" tint={p.hues.key.ink}>
                 اختار الولاية
               </Txt>
             </Tap>
@@ -81,22 +81,23 @@ export function Prayers({ api, bottom }: { api: PrayersApi; bottom: number }) {
               {api.list.map(({ id, name, at }) => {
                 const on = at.getTime() === next.at.getTime();
                 const past = at <= now;
+                const q = on ? onHue(p, 'key') : p;
                 const quiet = api.muted.includes(id);
                 const Icon = quiet ? BellOff : Bell;
                 return (
-                  <View key={id} style={[on ? hueStyle('blue', 31) : surfaceStyle(p, past ? 'well' : 'raised', 31), styles.row]}>
+                  <View key={id} style={[on ? hueStyle(p, 'key', 31) : surfaceStyle(p, past ? 'well' : 'raised', 31), styles.row]}>
                     <Icon3D name={LOOK[id]} size={38} />
-                    <Txt size={18} weight="medium" tint={past ? p.soft : p.ink} style={{ flex: 1 }}>
+                    <Txt size={18} weight="medium" tint={past ? p.soft : q.ink} style={{ flex: 1 }}>
                       {name}
                     </Txt>
-                    <Txt size={20} weight="medium" tint={past ? p.soft : p.ink}>
+                    <Txt size={20} weight="medium" tint={past ? p.soft : q.ink}>
                       {prayerClock(at)}
                     </Txt>
                     {id === 'sunrise' ? (
                       <View style={styles.bell} />
                     ) : (
                       <Tap haptic accessibilityRole="switch" aria-checked={!quiet} accessibilityLabel={`نبهني لـ ${name}`} style={styles.bell} onPress={() => api.toggle(id)}>
-                        <Icon size={20} color={quiet ? p.faint : p.accent} />
+                        <Icon size={20} color={quiet ? q.faint : q.accent} />
                       </Tap>
                     )}
                   </View>
@@ -152,11 +153,11 @@ function Places({ chosen, onChoose, onClose }: { chosen?: number; onChoose: (i: 
       </Surface>
       <ScrollView style={{ height: 380 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingBottom: 8 }}>
         {found.map(({ name, i }) => (
-          <Tap key={i} haptic aria-selected={chosen === i} style={[chosen === i ? hueStyle('blue', 25) : surfaceStyle(p, 'well', 25), styles.option]} onPress={() => onChoose(i)}>
-            <Txt tint={chosen === i ? p.ink : p.soft} style={{ width: 28 }}>
+          <Tap key={i} haptic aria-selected={chosen === i} style={[chosen === i ? hueStyle(p, 'key', 25) : surfaceStyle(p, 'well', 25), styles.option]} onPress={() => onChoose(i)}>
+            <Txt tint={chosen === i ? p.hues.key.ink : p.soft} style={{ width: 28 }}>
               {i + 1}
             </Txt>
-            <Txt>{name}</Txt>
+            <Txt tint={chosen === i ? p.hues.key.ink : p.ink}>{name}</Txt>
           </Tap>
         ))}
         {found.length === 0 && (

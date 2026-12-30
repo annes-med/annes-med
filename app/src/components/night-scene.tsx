@@ -14,8 +14,8 @@ import Animated, {
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import type { Mix } from '../audio/sounds';
+import { usePalette } from './surface';
 
-const SKY = '#1B2130';
 
 /** Repeating 0→1 value. `back` returns smoothly instead of jumping to 0. */
 function useLoop(ms: number, on: boolean, back = false) {
@@ -137,6 +137,7 @@ function Windmill({ on, height }: { on: boolean; height: number }) {
 
 /** Night landscape that shows what is playing: rain falls, the fire burns, the sea moves. */
 export function NightScene({ height, mix }: { height: number; mix: Mix }) {
+  const { scene } = usePalette();
   const on = (id: keyof Mix) => id in mix;
   const wind = useLoop(5200, on('wind'));
   const swell = useLoop(4200, on('sea'), true);
@@ -150,13 +151,13 @@ export function NightScene({ height, mix }: { height: number; mix: Mix }) {
   const blinkBack = useAnimatedStyle(() => ({ opacity: 1 - 0.75 * flies.value }));
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.sky]} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, styles.sky, { backgroundColor: scene.sky }]} pointerEvents="none">
       <Art>
         {STARS.map(([x, y, s], i) => (
           <Circle key={i} cx={x * 400} cy={104 + y * 100} r={0.6 + s * 1.1} fill="#E9EDFF" opacity={0.35 + s * 0.6} />
         ))}
         <Circle cx={322} cy={146} r={24} fill="#F3E3BC" />
-        <Circle cx={333} cy={138} r={21} fill={SKY} />
+        <Circle cx={333} cy={138} r={21} fill={scene.sky} />
       </Art>
       <Lightning on={on('thunder')} />
       <Layer on={on('wind')}>
@@ -171,7 +172,7 @@ export function NightScene({ height, mix }: { height: number; mix: Mix }) {
         </Shift>
       </Layer>
       <Art>
-        <Path d="M-40 236 C40 176 96 184 160 220 S290 172 440 226 V350 H-40Z" fill="#2B3447" />
+        <Path d="M-40 236 C40 176 96 184 160 220 S290 172 440 226 V350 H-40Z" fill={scene.far} />
       </Art>
       <Layer on={on('sea')}>
         <Art>
@@ -190,7 +191,7 @@ export function NightScene({ height, mix }: { height: number; mix: Mix }) {
       </Layer>
       <Windmill on={on('fan')} height={height} />
       <Art>
-        <Path d="M-40 276 C60 236 130 266 210 270 S350 238 440 262 V350 H-40Z" fill="#232A39" />
+        <Path d="M-40 276 C60 236 130 266 210 270 S350 238 440 262 V350 H-40Z" fill={scene.near} />
       </Art>
       <Layer on={on('river')}>
         <Art>
@@ -246,7 +247,7 @@ export function NightScene({ height, mix }: { height: number; mix: Mix }) {
 }
 
 const styles = StyleSheet.create({
-  sky: { backgroundColor: SKY, overflow: 'hidden', direction: 'ltr' },
+  sky: { overflow: 'hidden', direction: 'ltr' },
   mill: { position: 'absolute', left: 0, right: 0, alignItems: 'center', transform: [{ translateX: 34 }] },
   pole: { width: 4, height: 96, marginTop: 42, borderRadius: 2, backgroundColor: '#B9C5F0' },
   blades: { position: 'absolute', top: 0 },

@@ -37,7 +37,7 @@ const summary = (left: number, total: number) => {
   return left === total ? `${total} مهام` : `بقاو ${left} من ${total}`;
 };
 
-export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, record, onRecord, onApps }: { lock: LockApi; prayerClock: PrayersApi['clockOf']; /** The widget asked for a new voice task; `onRecord` says it is taken care of. */ record: boolean; onRecord: () => void; onApps: () => void; api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
+export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, record, onRecord, onApps, noPrayers, onPrayers }: { /** No wilaya yet, so no prayer can ring. */ noPrayers: boolean; onPrayers: () => void; lock: LockApi; prayerClock: PrayersApi['clockOf']; /** The widget asked for a new voice task; `onRecord` says it is taken care of. */ record: boolean; onRecord: () => void; onApps: () => void; api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { today } = api;
@@ -145,6 +145,16 @@ export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, 
             <Txt size={15} style={{ flex: 1 }}>
               التنبيهات محبوسة في الهاتف. اضغط هنا وشعلها من الإعدادات.
             </Txt>
+          </Tap>
+        )}
+
+        {noPrayers && (
+          <Tap style={[surfaceStyle(p, 'raisedSmall', 22), styles.blocked]} onPress={onPrayers}>
+            <Icon3D name="mosque" size={34} />
+            <Txt size={15} style={{ flex: 1 }}>
+              اختار ولايتك باش يجيك التكبير قبل كل صلاة.
+            </Txt>
+            <Left size={18} color={p.soft} />
           </Tap>
         )}
 

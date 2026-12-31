@@ -128,7 +128,7 @@ function Shell() {
           )}
           {/* Nothing is shown before it is known whether the app is locked */}
           <TurningPage key={tab} from={from}>
-            {tab === 'today' && <Today api={tasks} prayerClock={prayers.clockOf} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} lock={lock} record={record && !shut} onRecord={recordTaken} onApps={() => setApps({})} />}
+            {tab === 'today' && <Today api={tasks} prayerClock={prayers.clockOf} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} lock={lock} record={record && !shut} onRecord={recordTaken} onApps={() => setApps({})} noPrayers={prayers.ready && prayers.wilaya === undefined} onPrayers={() => go('prayers')} />}
             {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
             {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
             {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}

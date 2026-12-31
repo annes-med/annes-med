@@ -57,6 +57,10 @@ class HomeWidgetModule : Module() {
       AppsWidget.refresh(context)
     }
 
+    Function("alerts") { Alerts.state(context) }
+
+    Function("settings") { page: String, channel: String? -> Alerts.open(context, page, channel) }
+
     Function("startLink") {
       val intent = appContext.currentActivity?.intent
       if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) null else intent.dataString

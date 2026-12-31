@@ -6,6 +6,8 @@
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
   </queries>
+  <!-- So that the phone does not put the prayer alerts to sleep -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
   <application>
     <receiver android:name="dz.yawmi.homewidget.TodayWidget" android:exported="false" android:label="@string/yawmi_widget_name">
       <intent-filter>

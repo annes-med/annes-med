@@ -10,7 +10,7 @@ import { useNow } from './use-now';
 import { WILAYAS } from './wilayas';
 
 /** `takbir` is the voice heard before each adhan: nothing saved means the first one, null means none. */
-type Saved = { wilaya: number; muted: PrayerId[]; takbir?: Takbir | null };
+type Saved = { wilaya: number; muted: PrayerId[]; takbir?: Takbir | null; /** The takbir is heard on a silent phone too. */ loud?: boolean };
 
 const KEY = 'prayers.v1';
 // Prayer times move every day, so each one is planned by its date and renewed when the app opens
@@ -20,6 +20,7 @@ const EARLY = 2 * 60_000;
 export function usePrayers() {
   // undefined while loading, null until a wilaya is chosen
   const [data, setData] = useState<Saved | null | undefined>(undefined);
+  const [again, setAgain] = useState(0);
   const [blocked, setBlocked] = useState(false);
   const now = useNow();
   const today = todayKey();
@@ -29,6 +30,7 @@ export function usePrayers() {
   }, []);
 
   const wilaya = data?.wilaya;
+  const loud = !!data?.loud;
   const takbir = data?.takbir === null ? null : data?.takbir && TAKBIRS[data.takbir] ? data.takbir : 'saba';
   const ahead = useMemo(() => (wilaya === undefined ? [] : prayersFrom(today, AHEAD_DAYS, wilaya)), [today, wilaya]);
 
@@ -38,14 +40,15 @@ export function usePrayers() {
     const plan = ahead
       .filter((t) => !data?.muted.includes(t.id))
       .flatMap((t): (Reminder & { at: Date })[] => [
-        ...(takbir ? [{ title: `باقي دقيقتين على ${t.name}`, body: 'الله أكبر، الله أكبر', at: new Date(t.at.getTime() - EARLY), takbir }] : []),
+        ...(takbir ? [{ title: `باقي دقيقتين على ${t.name}`, body: 'الله أكبر، الله أكبر', at: new Date(t.at.getTime() - EARLY), takbir, loud }] : []),
         { title: `حان وقت ${t.name}`, body: `حسب توقيت ${WILAYAS[data!.wilaya][0]}`, at: t.at },
       ])
       .filter((r) => r.at.getTime() > start);
     syncReminders('prayers', plan)
       .then((allowed) => setBlocked(!allowed))
       .catch((error) => console.warn('reminders', error));
-  }, [data, ahead, takbir]);
+    // `again` plans everything anew, when the check finds nothing planned
+  }, [data, ahead, takbir, loud, again]);
 
   const put = (next: Saved) => {
     setData(next);
@@ -67,6 +70,9 @@ export function usePrayers() {
     },
     muted: data?.muted ?? [],
     blocked,
+    loud,
+    setLoud: (next: boolean) => data && put({ ...data, loud: next }),
+    planAgain: () => setAgain((n) => n + 1),
     takbir,
     setTakbir: (next: Takbir | null) => data && put({ ...data, takbir: next }),
     choose: (i: number) => put({ ...data, wilaya: i, muted: data?.muted ?? [] }),

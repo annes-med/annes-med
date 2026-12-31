@@ -2,7 +2,10 @@ import type { Takbir } from '../audio/takbirs';
 import { addDays, dateAt } from './dates';
 import type { Task } from './use-tasks';
 
-export type Reminder = { title: string; body?: string; /** Rings with this voice instead of the phone's sound. */ takbir?: Takbir } & ({ at: Date } | { hour: number; minute: number });
+export type Reminder = { title: string; body?: string; /** Rings with this voice instead of the phone's sound. */ takbir?: Takbir; /** Heard even when the phone is silent, as an alarm is. */ loud?: boolean } & ({ at: Date } | { hour: number; minute: number });
+
+/** What is known about the alerts of the prayers, for the checking page. */
+export type AlertCheck = { allowed: boolean; /** The channel was not turned off in the settings. */ open: boolean; planned: number; next: Date | null };
 
 /** Who a reminder belongs to; each part of the app replaces only its own. */
 export type Source = 'tasks' | 'stages' | 'prayers';

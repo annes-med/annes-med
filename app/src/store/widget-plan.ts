@@ -3,7 +3,7 @@ import type { Prayer } from './prayer-times';
 import { prayerClock } from './prayer-times';
 import type { Task } from './use-tasks';
 
-export type WidgetDay = { date: string; tasks: string[]; empty: string; beast: string };
+type WidgetDay = { date: string; tasks: string[]; empty: string; beast: string };
 export type WidgetData = { days: Record<string, WidgetDay>; prayers: { at: number; text: string; short: string }[] };
 
 const AHEAD_DAYS = 14;

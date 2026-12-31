@@ -18,7 +18,7 @@ export const STAGES = [
 
 const KEY = 'private.v1';
 // Ninety days first, then further for whoever gets there
-export const GOALS = [90, 180, 365];
+const GOALS = [90, 180, 365];
 
 /** Shown in a hard moment until the user writes their own. */
 const WORDS = 'هذي اللحظة تفوت. ما تضيعش واش بنيت.';

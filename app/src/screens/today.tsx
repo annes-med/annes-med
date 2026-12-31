@@ -6,12 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Burst } from '../components/burst';
 import { Calendar } from '../components/calendar';
 import { Dial } from '../components/dial';
+import { Icon3D } from '../components/icon3d';
 import { Back, Bell, Fingerprint, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
+import { LinkRow } from '../components/link-row';
 import { Rolling } from '../components/rolling';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Sortable } from '../components/sortable';
-import { Icon3D } from '../components/icon3d';
 import { hueStyle, onHue, PaletteContext, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { TaskSheet } from '../components/task-sheet';
@@ -22,10 +23,10 @@ import { VoiceButton } from '../components/voice-button';
 import { WeekSheet } from '../components/week-sheet';
 import { WidgetCard } from '../components/widget-card';
 import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/dates';
+import { phoneApps } from '../store/phone-apps';
 import { openSettings } from '../store/reminders';
 import { daysText, type BeastApi } from '../store/use-beast';
 import { streak, type Task, type TasksApi } from '../store/use-tasks';
-import { phoneApps } from '../store/phone-apps';
 import type { LockApi } from '../store/use-lock';
 import type { PrayersApi } from '../store/use-prayers';
 import type { WidgetData } from '../store/widget-plan';
@@ -37,7 +38,24 @@ const summary = (left: number, total: number) => {
   return left === total ? `${total} مهام` : `بقاو ${left} من ${total}`;
 };
 
-export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, record, onRecord, onApps, noPrayers, onPrayers }: { /** No wilaya yet, so no prayer can ring. */ noPrayers: boolean; onPrayers: () => void; lock: LockApi; prayerClock: PrayersApi['clockOf']; /** The widget asked for a new voice task; `onRecord` says it is taken care of. */ record: boolean; onRecord: () => void; onApps: () => void; api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
+type TodayProps = {
+  api: TasksApi;
+  beast: BeastApi;
+  lock: LockApi;
+  widget: WidgetData;
+  prayerClock: PrayersApi['clockOf'];
+  bottom: number;
+  /** The widget asked for a new voice task; `onRecord` says it is taken care of. */
+  record: boolean;
+  onRecord: () => void;
+  onQuiet: () => void;
+  onApps: () => void;
+  /** No wilaya yet, so no prayer can ring. */
+  noPrayers: boolean;
+  onPrayers: () => void;
+};
+
+export function Today({ api, beast, lock, widget, prayerClock, bottom, record, onRecord, onQuiet, onApps, noPrayers, onPrayers }: TodayProps) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { today } = api;
@@ -45,13 +63,14 @@ export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, 
   const [view, setView] = useState<'week' | 'month'>('week');
   const [sheet, setSheet] = useState<{ task?: Task; record?: boolean } | null>(null);
   const [removed, setRemoved] = useState<{ task: Task; index: number } | null>(null);
+  const [week, setWeek] = useState(false);
+  const [won, setWon] = useState(0); // counts the times a day was finished, for its confetti
 
   useEffect(() => {
     if (!record) return;
     setSheet({ record: true });
     onRecord();
   }, [record, onRecord]);
-  const [week, setWeek] = useState(false);
 
   const day = picked ?? today;
   const select = (d: string) => setPicked(d === today ? null : d);
@@ -62,7 +81,6 @@ export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, 
     api.remove(task.id);
   };
   const left = list.filter((t) => !t.done.includes(day)).length;
-  const [won, setWon] = useState(0); // counts the times a day was finished, for its confetti
   const toggle = (task: Task) => {
     if (left === 1 && !task.done.includes(day)) setWon(won + 1);
     api.toggle(task.id, day);
@@ -170,22 +188,8 @@ export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, 
         </View>
 
         <View style={styles.extras}>
-          <Tap style={[surfaceStyle(p, 'raised', 30), styles.week]} onPress={() => setWeek(true)}>
-            <Icon3D name="chart" size={36} />
-            <Txt weight="medium" style={{ flex: 1 }}>
-              ملخص السمانة والعام
-            </Txt>
-            <Left size={20} color={p.soft} />
-          </Tap>
-          {phoneApps && (
-            <Tap style={[surfaceStyle(p, 'raised', 30), styles.week]} onPress={onApps}>
-              <Grid size={26} color={p.accent} style={{ marginHorizontal: 5 }} />
-              <Txt weight="medium" style={{ flex: 1 }}>
-                رتب تطبيقات هاتفك
-              </Txt>
-              <Left size={20} color={p.soft} />
-            </Tap>
-          )}
+          <LinkRow icon={<Icon3D name="chart" size={36} />} title="ملخص السمانة والعام" onPress={() => setWeek(true)} />
+          {phoneApps && <LinkRow icon={<Grid size={26} color={p.accent} style={{ marginHorizontal: 5 }} />} title="رتب تطبيقات هاتفك" onPress={onApps} />}
           <WidgetCard data={widget} today={today} />
           <Surface kind="raised" radius={30} style={styles.lock}>
             <Toggle
@@ -248,7 +252,6 @@ function Row({ task, grip, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const late = !task.daily && !done && task.date < today;
   const note = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${daysText(run)} ورا بعض` : 'كل يوم') : '';
   const hue = late ? 'red' : task.daily ? 'teal' : task.time ? 'blue' : 'gold';
-
   const q = done ? p : onHue(p, hue);
 
   return (
@@ -276,35 +279,35 @@ function Row({ task, grip, day, today, onToggle, onEdit, onRemove }: RowProps) {
         )}
       </Tap>
       <PaletteContext.Provider value={q}>
-      <View style={[done ? surfaceStyle(p, 'well', 30) : hueStyle(p, hue, 30), styles.pill]}>
-      <Tap style={styles.title} accessibilityLabel={`تعديل: ${task.title}`} onPress={onEdit}>
-        <Txt size={17} tint={done ? q.soft : q.ink} style={done && { textDecorationLine: 'line-through' }}>
-          {task.title}
-        </Txt>
-        {note !== '' && (
-          <Txt size={13} tint={done ? q.faint : q.soft}>
-            {note}
-          </Txt>
-        )}
-      </Tap>
-      {task.voice && <VoiceButton voice={task.voice} title={task.title} />}
-      {task.time && (
-        <View style={styles.time}>
-          {task.remind && !done && !late && <Bell size={15} color={q.accent} />}
-          <Txt size={16} weight="medium" tint={done ? q.soft : q.ink}>
-            {task.time}
-          </Txt>
-        </View>
-      )}
-      {done && (
-        <Animated.View entering={ticked ? FadeIn.duration(180) : undefined}>
-          <Tap haptic accessibilityLabel={`امسح: ${task.title}`} style={styles.trash} onPress={onRemove}>
-            <Trash size={20} color={q.soft} />
+        <View style={[done ? surfaceStyle(p, 'well', 30) : hueStyle(p, hue, 30), styles.pill]}>
+          <Tap style={styles.title} accessibilityLabel={`تعديل: ${task.title}`} onPress={onEdit}>
+            <Txt size={17} tint={done ? q.soft : q.ink} style={done && { textDecorationLine: 'line-through' }}>
+              {task.title}
+            </Txt>
+            {note !== '' && (
+              <Txt size={13} tint={done ? q.faint : q.soft}>
+                {note}
+              </Txt>
+            )}
           </Tap>
-        </Animated.View>
-      )}
-      {!done && grip}
-      </View>
+          {task.voice && <VoiceButton voice={task.voice} title={task.title} />}
+          {task.time && (
+            <View style={styles.time}>
+              {task.remind && !done && !late && <Bell size={15} color={q.accent} />}
+              <Txt size={16} weight="medium" tint={done ? q.soft : q.ink}>
+                {task.time}
+              </Txt>
+            </View>
+          )}
+          {done && (
+            <Animated.View entering={ticked ? FadeIn.duration(180) : undefined}>
+              <Tap haptic accessibilityLabel={`امسح: ${task.title}`} style={styles.trash} onPress={onRemove}>
+                <Trash size={20} color={q.soft} />
+              </Tap>
+            </Animated.View>
+          )}
+          {!done && grip}
+        </View>
       </PaletteContext.Provider>
     </Animated.View>
   );
@@ -319,7 +322,6 @@ const styles = StyleSheet.create({
   summary: { flex: 1, height: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 8 },
   list: { paddingHorizontal: 18, paddingTop: 26, gap: 16 },
   extras: { paddingHorizontal: 18, paddingTop: 34, gap: 24 },
-  week: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18 },
   lock: { paddingHorizontal: 18, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   check: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },

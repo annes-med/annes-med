@@ -6,7 +6,8 @@ import { playTakbir, stopTakbir } from '../audio/takbir-player';
 import { TAKBIRS, type Takbir } from '../audio/takbirs';
 import { AlertCheckSheet } from '../components/alert-check';
 import { Icon3D, type Icon3DName } from '../components/icon3d';
-import { Bell, BellOff, Left, Pin, Play } from '../components/icons';
+import { Bell, BellOff, Pin, Play } from '../components/icons';
+import { LinkRow } from '../components/link-row';
 import { Sheet } from '../components/sheet';
 import { hueStyle, onHue, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Toggle } from '../components/toggle';
@@ -112,16 +113,7 @@ export function Prayers({ api, bottom }: { api: PrayersApi; bottom: number }) {
 
             <TakbirChoice api={api} />
 
-            <Tap style={[surfaceStyle(p, 'raised', 30), styles.check]} onPress={() => setChecking(true)}>
-              <Icon3D name="bell" size={36} />
-              <View style={{ flex: 1 }}>
-                <Txt weight="medium">ما سمعتش التنبيه؟</Txt>
-                <Txt size={14} tint={p.soft}>
-                  افحصو وجربو في 10 ثواني
-                </Txt>
-              </View>
-              <Left size={20} color={p.soft} />
-            </Tap>
+            <LinkRow icon={<Icon3D name="bell" size={36} />} title="ما سمعتش التنبيه؟" note="افحصو وجربو في 10 ثواني" height={68} onPress={() => setChecking(true)} />
 
             {api.blocked && (
               <Tap style={styles.blocked} onPress={openSettings}>
@@ -245,7 +237,6 @@ const styles = StyleSheet.create({
   next: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingLeft: 10, paddingRight: 16 },
   bell: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingHorizontal: 18 },
   takbir: { paddingHorizontal: 18, paddingVertical: 12, gap: 10 },
   voices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 6 },
   voice: { flexBasis: '46%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, paddingHorizontal: 10 },

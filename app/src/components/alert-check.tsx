@@ -3,7 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { homeWidget, type PhoneAlerts, type SettingsPage } from '../../modules/home-widget';
-import { nearDay, keyOf } from '../store/dates';
+import { keyOf, nearDay } from '../store/dates';
 import { prayerClock } from '../store/prayer-times';
 import type { AlertCheck } from '../store/reminder-plan';
 import { checkAlerts, openSettings, takbirChannel, tryAlert } from '../store/reminders';
@@ -73,7 +73,7 @@ export function AlertCheckSheet({ api, onClose }: { api: PrayersApi; onClose: ()
         {lines.map(({ ok, text, fix, onFix }) => (
           <Animated.View key={text} entering={FadeIn.duration(200)}>
             <Surface kind="well" radius={24} style={styles.line}>
-              {ok ? <Check size={20} color={p.hues.teal.ink === '#FFFFFF' ? p.accent : p.ink} strokeWidth={2.8} /> : <Close size={20} color={p.accent} strokeWidth={2.8} />}
+              {ok ? <Check size={20} color={p.ink} strokeWidth={2.8} /> : <Close size={20} color={p.accent} strokeWidth={2.8} />}
               <Txt size={15} weight={ok ? 'regular' : 'medium'} style={{ flex: 1 }}>
                 {text}
               </Txt>
@@ -102,7 +102,7 @@ export function AlertCheckSheet({ api, onClose }: { api: PrayersApi; onClose: ()
         )}
       </View>
 
-      {takbir && <Toggle label="يتسمع حتى والهاتف صامت" text="يتسمع حتى والهاتف صامت" icon={Bell} on={loud} onChange={api.setLoud} />}
+      {takbir && <Toggle text="يتسمع حتى والهاتف صامت" icon={Bell} on={loud} onChange={api.setLoud} />}
 
       <Tap
         haptic

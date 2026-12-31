@@ -8,14 +8,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { I18nManager, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { homeWidget } from '../modules/home-widget';
 import { useMixer } from './audio/use-mixer';
 import { Backdrop } from './components/backdrop';
 import { Dock } from './components/dock';
 import { Icon3D, type Icon3DName } from './components/icon3d';
 import { LookContext, LookPicker } from './components/look-picker';
-import { TurningPage } from './components/turning-page';
 import { onBar, PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
+import { TurningPage } from './components/turning-page';
 import { Txt } from './components/txt';
 import { Beast } from './screens/beast';
 import { Lock } from './screens/lock';
@@ -27,14 +28,13 @@ import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
-import { useLock } from './store/use-lock';
 import { useLink } from './store/use-link';
+import { useLock } from './store/use-lock';
+import { COMPARING, useLook } from './store/use-look';
 import { useNotes } from './store/use-notes';
 import { usePrayers } from './store/use-prayers';
 import { useTasks } from './store/use-tasks';
 import { planWidget } from './store/widget-plan';
-import { homeWidget } from '../modules/home-widget';
-import { COMPARING, useLook } from './store/use-look';
 import { isWeb, LOOKS, MAX_WIDTH } from './theme';
 
 if (isWeb) {
@@ -116,43 +116,60 @@ function Shell() {
   return (
     <PaletteContext.Provider value={palette}>
       <LookContext.Provider value={style}>
-      {lock.locked && !COMPARING && <Lock api={lock} />}
-      <View style={[styles.outer, shut && { opacity: 0 }, { backgroundColor: palette.ground }]}>
-        <StatusBar style={palette.dark ? 'light' : 'dark'} />
-        <Backdrop />
-        <View style={styles.phone}>
-          {COMPARING && (
-            <View style={{ padding: 10, paddingBottom: 0 }}>
-              <LookPicker />
-            </View>
-          )}
-          {/* Nothing is shown before it is known whether the app is locked */}
-          <TurningPage key={tab} from={from}>
-            {tab === 'today' && <Today api={tasks} prayerClock={prayers.clockOf} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} lock={lock} record={record && !shut} onRecord={recordTaken} onApps={() => setApps({})} noPrayers={prayers.ready && prayers.wilaya === undefined} onPrayers={() => go('prayers')} />}
-            {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
-            {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
-            {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
-            {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
-          </TurningPage>
-          {apps && <PhoneApps search={apps.search} onClose={() => setApps(null)} />}
-          {ringing && (
-            <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'bar', 28), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
-              <Icon3D name="bell" size={36} />
-              <View style={{ flex: 1 }} accessibilityLiveRegion="assertive">
-                <Txt weight="medium" tint={bar.ink}>{ringing.title}</Txt>
-                <Txt size={14} tint={bar.soft}>
-                  {ringing.body ?? 'حان وقت المهمة'}
-                </Txt>
+        {lock.locked && !COMPARING && <Lock api={lock} />}
+        <View style={[styles.outer, shut && { opacity: 0 }, { backgroundColor: palette.ground }]}>
+          <StatusBar style={palette.dark ? 'light' : 'dark'} />
+          <Backdrop />
+          <View style={styles.phone}>
+            {COMPARING && (
+              <View style={{ padding: 10, paddingBottom: 0 }}>
+                <LookPicker />
               </View>
-            </Tap>
-          )}
-          <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
-            {/* The page fades away under the bar */}
-            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { experimental_backgroundImage: palette.fade, ...({ backgroundImage: palette.fade } as object) }]} />
-            <Dock height={TABS} value={tab} onChange={go} places={PLACES} />
+            )}
+            {/* Nothing is shown before it is known whether the app is locked */}
+            <TurningPage key={tab} from={from}>
+              {tab === 'today' && (
+                <Today
+                  api={tasks}
+                  beast={beast}
+                  lock={lock}
+                  widget={widget}
+                  prayerClock={prayers.clockOf}
+                  bottom={bottom}
+                  record={record && !shut}
+                  onRecord={recordTaken}
+                  onQuiet={mixer.pause}
+                  onApps={() => setApps({})}
+                  noPrayers={prayers.ready && prayers.wilaya === undefined}
+                  onPrayers={() => go('prayers')}
+                />
+              )}
+              {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
+              {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
+              {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
+              {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
+            </TurningPage>
+            {apps && <PhoneApps search={apps.search} onClose={() => setApps(null)} />}
+            {ringing && (
+              <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'bar', 28), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
+                <Icon3D name="bell" size={36} />
+                <View style={{ flex: 1 }} accessibilityLiveRegion="assertive">
+                  <Txt weight="medium" tint={bar.ink}>
+                    {ringing.title}
+                  </Txt>
+                  <Txt size={14} tint={bar.soft}>
+                    {ringing.body ?? 'حان وقت المهمة'}
+                  </Txt>
+                </View>
+              </Tap>
+            )}
+            <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
+              {/* The page fades away under the bar */}
+              <View pointerEvents="none" style={[StyleSheet.absoluteFill, { experimental_backgroundImage: palette.fade, ...({ backgroundImage: palette.fade } as object) }]} />
+              <Dock height={TABS} value={tab} onChange={go} places={PLACES} />
+            </View>
           </View>
         </View>
-      </View>
       </LookContext.Provider>
     </PaletteContext.Provider>
   );

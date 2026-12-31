@@ -16,7 +16,6 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { Mix } from '../audio/sounds';
 import { usePalette } from './surface';
 
-
 /** Repeating 0→1 value. `back` returns smoothly instead of jumping to 0. */
 function useLoop(ms: number, on: boolean, back = false) {
   const v = useSharedValue(0);

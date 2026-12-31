@@ -13,7 +13,6 @@ const icons = {
   'android-icon-foreground.png': page('transparent', key(400)),
   'android-icon-background.png': page(ground, ''),
   'android-icon-monochrome.png': page('transparent', `<div style="width:420px">${check('#fff')}</div>`),
-  'splash-icon.png': page('transparent', key(560)),
   'notification-icon.png': page('transparent', `<div style="width:900px">${check('#fff')}</div>`),
 };
 

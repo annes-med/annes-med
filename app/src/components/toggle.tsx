@@ -7,12 +7,12 @@ import { Surface, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 
-type ToggleProps = { label: string; text: string; icon: typeof Bell; on: boolean; onChange: (on: boolean) => void };
+type ToggleProps = { /** Read aloud instead of the text. */ label?: string; text: string; icon: typeof Bell; on: boolean; onChange: (on: boolean) => void };
 
 const TRAVEL = 28;
 
 /** A line of text with a switch at its end. */
-export function Toggle({ label, text, icon: Icon, on, onChange }: ToggleProps) {
+export function Toggle({ text, label = text, icon: Icon, on, onChange }: ToggleProps) {
   const p = usePalette();
   const at = useSharedValue(on ? 1 : 0);
   useEffect(() => {

@@ -11,6 +11,9 @@ const parse = (key: string) => {
 };
 
 export const todayKey = () => toKey(new Date());
+export const keyOf = toKey;
+/** 0 for Sunday. */
+export const dayIndex = (key: string) => parse(key).getDay();
 
 export function addDays(key: string, n: number) {
   const d = parse(key);
@@ -43,6 +46,10 @@ export function dayOfTime(at: number) {
   const key = toKey(new Date(at));
   return key === todayKey() ? 'اليوم' : key === addDays(todayKey(), -1) ? 'البارح' : shortDate(key);
 }
+
+/** The day in the words one would use: today, tomorrow, or its name and date. */
+export const nearDay = (key: string) => (key === todayKey() ? 'اليوم' : key === addDays(todayKey(), 1) ? 'غدوة' : fullDate(key));
+export const MONTH_NAMES = MONTHS;
 
 /** Weeks, from Sunday, that cover the month of `key`. */
 export function monthGrid(key: string): string[][] {

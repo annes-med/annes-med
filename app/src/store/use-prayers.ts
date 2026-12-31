@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { TAKBIRS, type Takbir } from '../audio/takbirs';
 import { todayKey } from './dates';
-import { prayersFrom, prayersOn, type PrayerId } from './prayer-times';
+import { prayerClock, prayersFrom, prayersOn, type PrayerId } from './prayer-times';
 import type { Reminder } from './reminder-plan';
 import { syncReminders } from './reminders';
 import { load, save } from './storage';
@@ -60,6 +60,11 @@ export function usePrayers() {
     list: useMemo(() => (wilaya === undefined ? [] : prayersOn(today, wilaya)), [today, wilaya]),
     ahead,
     next: ahead.find((t) => t.at > now),
+    /** HH:MM of a prayer, once a wilaya is chosen. */
+    clockOf: (day: string, id: PrayerId) => {
+      const at = wilaya === undefined ? undefined : prayersOn(day, wilaya).find((t) => t.id === id)?.at;
+      return at && prayerClock(at);
+    },
     muted: data?.muted ?? [],
     blocked,
     takbir,

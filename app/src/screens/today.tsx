@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Burst } from '../components/burst';
 import { Calendar } from '../components/calendar';
 import { Dial } from '../components/dial';
-import { Back, Bell, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
+import { Back, Bell, Fingerprint, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
 import { Rolling } from '../components/rolling';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
@@ -15,6 +15,7 @@ import { Icon3D } from '../components/icon3d';
 import { hueStyle, onHue, PaletteContext, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { TaskSheet } from '../components/task-sheet';
+import { Toggle } from '../components/toggle';
 import { Txt } from '../components/txt';
 import { Undo } from '../components/undo';
 import { VoiceButton } from '../components/voice-button';
@@ -25,6 +26,8 @@ import { openSettings } from '../store/reminders';
 import { daysText, type BeastApi } from '../store/use-beast';
 import { streak, type Task, type TasksApi } from '../store/use-tasks';
 import { phoneApps } from '../store/phone-apps';
+import type { LockApi } from '../store/use-lock';
+import type { PrayersApi } from '../store/use-prayers';
 import type { WidgetData } from '../store/widget-plan';
 
 const summary = (left: number, total: number) => {
@@ -34,7 +37,7 @@ const summary = (left: number, total: number) => {
   return left === total ? `${total} مهام` : `بقاو ${left} من ${total}`;
 };
 
-export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, onApps }: { /** The widget asked for a new voice task; `onRecord` says it is taken care of. */ record: boolean; onRecord: () => void; onApps: () => void; api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
+export function Today({ api, lock, prayerClock, beast, widget, bottom, onQuiet, record, onRecord, onApps }: { lock: LockApi; prayerClock: PrayersApi['clockOf']; /** The widget asked for a new voice task; `onRecord` says it is taken care of. */ record: boolean; onRecord: () => void; onApps: () => void; api: TasksApi; beast: BeastApi; widget: WidgetData; bottom: number; onQuiet: () => void }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
   const { today } = api;
@@ -160,7 +163,7 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
           <Tap style={[surfaceStyle(p, 'raised', 30), styles.week]} onPress={() => setWeek(true)}>
             <Icon3D name="chart" size={36} />
             <Txt weight="medium" style={{ flex: 1 }}>
-              ملخص السمانة
+              ملخص السمانة والعام
             </Txt>
             <Left size={20} color={p.soft} />
           </Tap>
@@ -174,6 +177,15 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
             </Tap>
           )}
           <WidgetCard data={widget} today={today} />
+          <Surface kind="raised" radius={30} style={styles.lock}>
+            <Toggle
+              label="افتح التطبيق بالبصمة"
+              text={lock.can ? 'افتح التطبيق بالبصمة' : 'زيد بصمة في إعدادات الهاتف باش تقفل التطبيق'}
+              icon={Fingerprint}
+              on={lock.on}
+              onChange={(on) => lock.can && lock.change(on)}
+            />
+          </Surface>
         </View>
       </ScrollView>
       {week && <WeekSheet tasks={api} beast={beast} onClose={() => setWeek(false)} />}
@@ -196,10 +208,13 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
           task={sheet.task}
           day={day}
           record={sheet.record}
+          prayerClock={prayerClock}
           onQuiet={onQuiet}
           onClose={() => setSheet(null)}
           onSave={(draft) => {
             api.put(draft, sheet.task?.id);
+            // Goes to the day the task was put on, so it is seen there
+            if (!draft.daily && draft.date !== day) select(draft.date < today ? today : draft.date);
             setSheet(null);
           }}
           onRemove={() => {
@@ -295,6 +310,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 18, paddingTop: 26, gap: 16 },
   extras: { paddingHorizontal: 18, paddingTop: 34, gap: 24 },
   week: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18 },
+  lock: { paddingHorizontal: 18, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   check: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   pill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 20, paddingVertical: 7 },

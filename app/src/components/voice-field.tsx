@@ -29,13 +29,15 @@ type Props = {
   onText: (text: string) => void;
   /** Start recording as soon as the field appears. */
   auto?: boolean;
+  /** What to say, when speech is written down. */
+  hint?: string;
   onBusy: (busy: boolean) => void;
   /** Silence other sounds before recording. */
   onQuiet: () => void;
 };
 
 /** Records one voice note, writes down what it says, then plays or removes it. */
-export function VoiceField({ voice, onChange, onText, auto, onBusy, onQuiet }: Props) {
+export function VoiceField({ voice, onChange, onText, auto, hint = 'اهدر ونكتبلك', onBusy, onQuiet }: Props) {
   const p = usePalette();
   const recorder = useRecorder();
   const canWrite = useWritingOn();
@@ -125,8 +127,8 @@ export function VoiceField({ voice, onChange, onText, auto, onBusy, onQuiet }: P
           <RoundButton size={46} label="سجل بصوتك" onPress={start}>
             <Mic size={21} color={p.accent} />
           </RoundButton>
-          <Txt tint={p.soft} style={{ flex: 1 }}>
-            {canWrite ? 'اهدر ونكتبلك' : 'سجل بصوتك'}
+          <Txt size={15} tint={p.soft} style={{ flex: 1 }} numberOfLines={1}>
+            {canWrite ? hint : 'سجل بصوتك'}
           </Txt>
         </Surface>
       )}

@@ -24,3 +24,4 @@ export { default as Sliders } from 'lucide-react-native/icons/sliders-horizontal
 export { default as Grid } from 'lucide-react-native/icons/layout-grid';
 export { default as Timer } from 'lucide-react-native/icons/timer';
 export { default as Grip } from 'lucide-react-native/icons/grip-vertical';
+export { default as Fingerprint } from 'lucide-react-native/icons/fingerprint-pattern';

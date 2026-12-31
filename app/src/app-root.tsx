@@ -18,6 +18,7 @@ import { onBar, PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
 import { Txt } from './components/txt';
 import { Beast } from './screens/beast';
+import { Lock } from './screens/lock';
 import { Notes } from './screens/notes';
 import { PhoneApps } from './screens/phone-apps';
 import { Prayers } from './screens/prayers';
@@ -26,6 +27,7 @@ import { Today } from './screens/today';
 import type { Reminder } from './store/reminder-plan';
 import { onRing } from './store/reminders';
 import { useBeast } from './store/use-beast';
+import { useLock } from './store/use-lock';
 import { useLink } from './store/use-link';
 import { useNotes } from './store/use-notes';
 import { usePrayers } from './store/use-prayers';
@@ -72,6 +74,8 @@ function Shell() {
   const [{ tab, from }, setPlace] = useState<{ tab: Tab; from: number }>({ tab: 'today', from: 0 });
   // The bar runs from right to left, so the later pages come in from the left
   const go = useCallback((next: Tab) => setPlace((now) => (now.tab === next ? now : { tab: next, from: Math.sign(order(next) - order(now.tab)) })), []);
+  const lock = useLock();
+  const shut = lock.locked !== false && !COMPARING;
   const mixer = useMixer();
   const beast = useBeast();
 
@@ -112,7 +116,8 @@ function Shell() {
   return (
     <PaletteContext.Provider value={palette}>
       <LookContext.Provider value={style}>
-      <View style={[styles.outer, { backgroundColor: palette.ground }]}>
+      {lock.locked && !COMPARING && <Lock api={lock} />}
+      <View style={[styles.outer, shut && { opacity: 0 }, { backgroundColor: palette.ground }]}>
         <StatusBar style={palette.dark ? 'light' : 'dark'} />
         <Backdrop />
         <View style={styles.phone}>
@@ -121,8 +126,9 @@ function Shell() {
               <LookPicker />
             </View>
           )}
+          {/* Nothing is shown before it is known whether the app is locked */}
           <TurningPage key={tab} from={from}>
-            {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} record={record} onRecord={recordTaken} onApps={() => setApps({})} />}
+            {tab === 'today' && <Today api={tasks} prayerClock={prayers.clockOf} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} lock={lock} record={record && !shut} onRecord={recordTaken} onApps={() => setApps({})} />}
             {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
             {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
             {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}

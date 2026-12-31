@@ -10,17 +10,20 @@ import { Left, Right } from './icons';
 import { Icon3D, type Icon3DName } from './icon3d';
 import { Rolling } from './rolling';
 import { RoundButton } from './round-button';
+import { Segmented } from './segmented';
 import { Sheet } from './sheet';
 import { Surface, usePalette } from './surface';
 import { Txt } from './txt';
+import { YearMap } from './year-map';
 
 const HEIGHT = 120;
 
-/** One week, from Sunday: how much of each day was done. */
+/** One week from Sunday, or the whole year: how much of each day was done. */
 export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: BeastApi; onClose: () => void }) {
   const p = usePalette();
   const { today } = tasks;
   const [back, setBack] = useState(0);
+  const [view, setView] = useState<'week' | 'year'>('week');
   const week = weekOf(addDays(today, back * -7));
   const days = week.map((day) => ({ day, ahead: day > today, ...tasks.score(day) }));
   const past = days.filter((d) => !d.ahead);
@@ -32,19 +35,34 @@ export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: B
 
   return (
     <Sheet
-      title={back === 0 ? 'هذي السمانة' : back === 1 ? 'السمانة اللي فاتت' : 'ملخص السمانة'}
-      note={`${shortDate(week[0])} لـ ${shortDate(week[6])}`}
+      title={view === 'year' ? 'خريطة العام' : back === 0 ? 'هذي السمانة' : back === 1 ? 'السمانة اللي فاتت' : 'ملخص السمانة'}
+      note={view === 'year' ? undefined : `${shortDate(week[0])} لـ ${shortDate(week[6])}`}
       onClose={onClose}
       side={
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <RoundButton label="السمانة اللي قبلها" onPress={() => setBack(back + 1)}>
-            <Right size={20} color={p.ink} />
-          </RoundButton>
-          <RoundButton label="السمانة اللي بعدها" disabled={back === 0} onPress={() => setBack(back - 1)}>
-            <Left size={20} color={back === 0 ? p.faint : p.ink} />
-          </RoundButton>
-        </View>
+        view === 'week' && (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <RoundButton label="السمانة اللي قبلها" onPress={() => setBack(back + 1)}>
+              <Right size={20} color={p.ink} />
+            </RoundButton>
+            <RoundButton label="السمانة اللي بعدها" disabled={back === 0} onPress={() => setBack(back - 1)}>
+              <Left size={20} color={back === 0 ? p.faint : p.ink} />
+            </RoundButton>
+          </View>
+        )
       }>
+      <Segmented
+        role="tab"
+        options={[
+          { id: 'week', name: 'السمانة' },
+          { id: 'year', name: 'العام' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      {view === 'year' ? (
+        <YearMap tasks={tasks} beast={beast} />
+      ) : (
+        <>
       <View style={styles.total}>
         <Dial size={150} stroke={11} ticks value={total ? done / total : 0}>
           <Rolling intro text={`${total ? Math.round((done / total) * 100) : 0}%`} size={26} line={36} weight="medium" />
@@ -73,6 +91,8 @@ export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: B
 
       <Fact icon="trophy" name="أحسن نهار" value={best ? `${dayName(best.day)}، ${best.done} من ${best.total}` : 'مازال'} />
       {beast.started && stages.length > 0 && <Fact icon="flame" name="مراحل كن وحشا" value={`${ticked} من ${stages.length * STAGES.length}`} />}
+        </>
+      )}
     </Sheet>
   );
 }

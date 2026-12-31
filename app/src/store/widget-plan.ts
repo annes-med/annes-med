@@ -1,7 +1,7 @@
 import { addDays, fullDate } from './dates';
 import type { Prayer } from './prayer-times';
 import { prayerClock } from './prayer-times';
-import type { Task } from './use-tasks';
+import type { Task } from './task';
 
 type WidgetDay = { date: string; tasks: string[]; empty: string; beast: string };
 export type WidgetData = { days: Record<string, WidgetDay>; prayers: { at: number; text: string; short: string }[] };

@@ -6,7 +6,7 @@ import type { Voice } from '../audio/voice-types';
 import { addDays, nearDay, todayKey } from '../store/dates';
 import { understand, type Understood } from '../store/understand';
 import type { PrayersApi } from '../store/use-prayers';
-import type { Draft, Task } from '../store/use-tasks';
+import type { Draft, Task } from '../store/task';
 import { font, isWeb } from '../theme';
 import { Bell, Calendar, Check, Left, Right, Trash } from './icons';
 import { RoundButton } from './round-button';

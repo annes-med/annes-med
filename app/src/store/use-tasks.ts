@@ -3,29 +3,12 @@ import { AppState } from 'react-native';
 
 import { addDays, todayKey } from './dates';
 import { pruneVoices } from '../audio/voice';
-import type { Voice } from '../audio/voice-types';
 import { isWeb } from '../theme';
 import { planReminders } from './reminder-plan';
 import { syncReminders } from './reminders';
 import { load, save } from './storage';
+import type { Draft, Task } from './task';
 import { NOTES_KEY, type Note } from './use-notes';
-
-export type Task = {
-  id: string;
-  title: string;
-  /** Every day from `date`, or once on `date`. */
-  daily: boolean;
-  date: string;
-  /** HH:MM, optional. */
-  time?: string;
-  /** Ring at `time`. */
-  remind?: boolean;
-  voice?: Voice;
-  /** Days on which the task was completed. */
-  done: string[];
-};
-
-export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind' | 'voice'>;
 
 const KEY = 'tasks.v1';
 // How many finished tasks were deleted, by the day they were done, so the week's summary still counts them

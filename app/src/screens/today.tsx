@@ -26,7 +26,8 @@ import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/date
 import { phoneApps } from '../store/phone-apps';
 import { openSettings } from '../store/reminders';
 import { daysText, type BeastApi } from '../store/use-beast';
-import { streak, type Task, type TasksApi } from '../store/use-tasks';
+import type { Task } from '../store/task';
+import { streak, type TasksApi } from '../store/use-tasks';
 import type { LockApi } from '../store/use-lock';
 import type { PrayersApi } from '../store/use-prayers';
 import type { WidgetData } from '../store/widget-plan';

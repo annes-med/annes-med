@@ -1,6 +1,6 @@
 import type { Takbir } from '../audio/takbirs';
 import { addDays, dateAt } from './dates';
-import type { Task } from './use-tasks';
+import type { Task } from './task';
 
 export type Reminder = { title: string; body?: string; /** Rings with this voice instead of the phone's sound. */ takbir?: Takbir; /** Heard even when the phone is silent, as an alarm is. */ loud?: boolean } & ({ at: Date } | { hour: number; minute: number });
 

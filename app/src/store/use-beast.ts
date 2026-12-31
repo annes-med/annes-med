@@ -2,18 +2,18 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { addDays, dateAt, todayKey } from './dates';
-import { planReminders } from './reminder-plan';
 import { syncReminders } from './reminders';
 import { load, save } from './storage';
 
 // A day counter. Days are local YYYY-MM-DD keys.
-type Saved = { start: string; past: { start: string; end: string }[]; checks?: Record<string, number[]>; remind?: boolean; words?: string; wins?: number };
+// `hour` is when the count began on its first day; the parts of that day already gone do not belong to it.
+type Saved = { start: string; hour?: number; past: { start: string; end: string }[]; words?: string; wins?: number };
 
-/** The three parts of a day: when each one opens for ticking, and when it rings. */
+/** The three parts of a day, and the hour when each one is behind you. They tick themselves. */
 export const STAGES = [
-  { name: 'الصباح', from: 0, ring: '12:00' },
-  { name: 'العشية', from: 13, ring: '18:00' },
-  { name: 'الليل', from: 19, ring: '22:00' },
+  { name: 'الصباح', until: 12 },
+  { name: 'العشية', until: 18 },
+  { name: 'الليل', until: 22 },
 ];
 
 const KEY = 'private.v1';
@@ -34,43 +34,22 @@ export function useBeast() {
   const [data, setData] = useState<Saved | null | undefined>(undefined);
   const [today, setToday] = useState(todayKey);
   const [hour, setHour] = useState(() => new Date().getHours());
-  const [opened, setOpened] = useState(0);
-  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     load<Saved>(KEY).then(setData);
+    // Earlier versions rang three times a day to ask for a tick
+    syncReminders('stages', []).catch((error) => console.warn('reminders', error));
     const check = () => {
       setToday(todayKey());
       setHour(new Date().getHours());
     };
     const timer = setInterval(check, 20000);
-    const sub = AppState.addEventListener('change', (state) => {
-      check();
-      if (state === 'active') setOpened((n) => n + 1);
-    });
+    const sub = AppState.addEventListener('change', check);
     return () => {
       clearInterval(timer);
       sub.remove();
     };
   }, []);
-
-  const remind = data?.remind ?? true;
-  useEffect(() => {
-    if (data === undefined) return;
-    const plan =
-      data && remind
-        ? STAGES.flatMap(({ name, ring }, i) => {
-            const done = data.checks?.[today]?.includes(i) ? [today] : [];
-            return planReminders([{ title: 'كن وحشا', time: ring, remind: true, daily: true, date: data.start, done }], today).map((r) => ({
-              ...r,
-              body: `مرحلة ${name}: ادخل وكوشيها`,
-            }));
-          })
-        : [];
-    syncReminders('stages', plan)
-      .then((allowed) => setBlocked(!allowed))
-      .catch((error) => console.warn('reminders', error));
-  }, [data, remind, today, opened]);
 
   const put = (next: Saved) => {
     setData(next);
@@ -78,10 +57,13 @@ export function useBeast() {
   };
 
   const days = data ? between(data.start, today) : 0;
-  const checked = data?.checks?.[today] ?? [];
+  /** The parts of a day that have gone by since the count began. */
+  const passedOn = (day: string) =>
+    !data || day < data.start || day > today ? [] : STAGES.flatMap(({ until }, i) => (day === today && hour < until) || (day === data.start && (data.hour ?? 0) >= until) ? [] : [i]);
+  const checked = passedOn(today);
   const first = Math.floor(days / MAP) * MAP;
-  /** How many stages were done on each day of the map; null for days still to come. */
-  const map = Array.from({ length: data ? MAP : 0 }, (_, i) => (first + i > days ? null : (data?.checks?.[addDays(data.start, first + i)]?.length ?? 0)));
+  /** How many parts went by on each day of the map; null for days still to come. */
+  const map = Array.from({ length: data ? MAP : 0 }, (_, i) => (first + i > days ? null : passedOn(addDays(data!.start, first + i)).length));
   const earliest = data?.past.at(-1)?.end;
   return {
     ready: data !== undefined,
@@ -95,14 +77,9 @@ export function useBeast() {
     canGoLater: (data?.start ?? today) < today,
     hour,
     checked,
-    remind,
-    blocked,
-    toggleStage: (i: number) =>
-      data && put({ ...data, checks: { ...data.checks, [today]: checked.includes(i) ? checked.filter((c) => c !== i) : [...checked, i] } }),
-    toggleRemind: () => data && put({ ...data, remind: !remind }),
-    begin: () => put({ start: todayKey(), past: [] }),
-    move: (n: number) => data && put({ ...data, start: addDays(data.start, n) }),
-    restart: () => data && put({ ...data, start: todayKey(), checks: { ...data.checks, [today]: [] }, past: [...data.past, { start: data.start, end: todayKey() }] }),
+    begin: () => put({ start: todayKey(), hour: new Date().getHours(), past: [] }),
+    move: (n: number) => data && put({ ...data, start: addDays(data.start, n), hour: undefined }),
+    restart: () => data && put({ ...data, start: todayKey(), hour: new Date().getHours(), past: [...data.past, { start: data.start, end: todayKey() }] }),
     map,
     /** The number of the map's first day, counting from 1. */
     mapFrom: first + 1,
@@ -111,7 +88,7 @@ export function useBeast() {
     setWords: (words: string) => data && put({ ...data, words: words.trim() }),
     win: () => data && put({ ...data, wins: (data.wins ?? 0) + 1 }),
     lengthOf: between,
-    stagesOn: (day: string) => data?.checks?.[day]?.length ?? 0,
+    stagesOn: (day: string) => passedOn(day).length,
   };
 }
 

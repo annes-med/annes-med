@@ -6,13 +6,12 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { HardMoment } from '../components/hard-moment';
 import { Icon3D, type Icon3DName } from '../components/icon3d';
-import { Bell, Check, Minus, Plus, Write } from '../components/icons';
+import { Check, Minus, Plus, Write } from '../components/icons';
 import { RoundButton } from '../components/round-button';
 import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate } from '../store/dates';
-import { openSettings } from '../store/reminders';
 import { font, type Hue } from '../theme';
 import { daysText, STAGES, type BeastApi } from '../store/use-beast';
 
@@ -51,7 +50,7 @@ export function Beast({ api, bottom }: { api: BeastApi; bottom: number }) {
             كن وحشا
           </Txt>
           <Txt tint={p.soft} style={{ textAlign: 'center' }}>
-            90 يوم، وكل يوم 3 مراحل تكوشيها.
+            90 يوم. الأيام تتحسب وحدها، وتدخل غير باش تشوف وين واصل، ولا كي تنتكس.
           </Txt>
           <Tap haptic style={[hueStyle(p, 'key', 27), styles.button, { alignSelf: 'stretch' }]} onPress={api.begin}>
             <Txt size={17} weight="medium" tint={p.hues.key.ink}>
@@ -104,7 +103,7 @@ function Counter({ api }: { api: BeastApi }) {
 
       <View style={{ alignItems: 'center', gap: 4, paddingHorizontal: 24 }}>
         <Txt weight="medium" style={{ textAlign: 'center' }}>
-          {checked.length === STAGES.length ? 'كملت نهار اليوم كامل، راك وحش!' : cheer(days)}
+          {checked.length === STAGES.length ? 'فات نهار اليوم كامل، راك وحش!' : cheer(days)}
         </Txt>
         <Txt size={15} tint={p.soft}>{`باقي ${daysText(goal - days)} وتوصل لـ ${goal}`}</Txt>
       </View>
@@ -121,38 +120,44 @@ function Counter({ api }: { api: BeastApi }) {
       {hard && <HardMoment words={api.words} wins={api.wins} onWin={api.win} onClose={() => setHard(false)} />}
 
       <View style={styles.pair}>
-        {STAGES.map(({ name, from }, i) => {
+        {STAGES.map(({ name, until }, i) => {
           const done = checked.includes(i);
-          const early = api.hour < from;
           const [icon, hue] = STAGE_LOOK[i];
           return (
-            <Tap
+            <View
               key={name}
-              haptic
-              accessibilityRole="checkbox"
-              accessibilityLabel={name}
-              aria-checked={done}
-              disabled={early}
-              style={[done ? hueStyle(p, hue, 28) : surfaceStyle(p, 'raised', 28), styles.stage]}
-              onPress={() => api.toggleStage(i)}>
-              <Icon3D name={done ? 'done' : icon} size={44} dim={early} />
-              <Txt weight={done ? 'medium' : 'regular'} tint={early ? p.faint : done ? p.hues[hue].ink : p.ink}>
+              accessible
+              accessibilityLabel={`${name}: ${done ? 'فات' : 'مازال'}`}
+              style={[done ? hueStyle(p, hue, 28) : surfaceStyle(p, 'raised', 28), styles.stage]}>
+              <Icon3D name={done ? 'done' : icon} size={44} dim={!done} />
+              <Txt weight={done ? 'medium' : 'regular'} tint={done ? p.hues[hue].ink : p.soft}>
                 {name}
               </Txt>
-              <Txt size={13} tint={early ? p.faint : done ? p.hues[hue].ink : p.soft}>
-                {early ? `من ${from}:00` : done ? 'فاتت' : 'كوشيها'}
+              <Txt size={13} tint={done ? p.hues[hue].ink : p.soft}>
+                {done ? 'فات' : api.hour < until ? `على ${until}:00` : 'قبل البداية'}
               </Txt>
-            </Tap>
+            </View>
           );
         })}
       </View>
 
-      <Tap haptic accessibilityRole="switch" aria-checked={api.remind} accessibilityLabel="نبهني في كل مرحلة" style={styles.remind} onPress={api.blocked ? openSettings : api.toggleRemind}>
-        <Bell size={20} color={api.remind && !api.blocked ? p.accent : p.soft} />
-        <Txt size={15} tint={p.soft} style={{ flex: 1 }}>
-          {api.blocked ? 'التنبيهات محبوسة. اضغط وشعلها من الإعدادات.' : api.remind ? `نبهني على ${STAGES.map((s) => s.ring).join('، ')}` : 'بلا تنبيهات، اضغط باش تشعلها'}
-        </Txt>
-      </Tap>
+      {asking ? (
+        <Confirm
+          text={`العد يرجع لـ 0. ${daysText(days)} تبقى مسجلة في اللي فات.`}
+          yes="ابدا من جديد"
+          onYes={() => {
+            api.restart();
+            setAsking(false);
+          }}
+          onNo={() => setAsking(false)}
+        />
+      ) : (
+        <Tap haptic style={[surfaceStyle(p, 'raisedSmall', 27), styles.button, { marginHorizontal: 24 }]} onPress={() => setAsking(true)}>
+          <Txt weight="medium" tint={p.accent}>
+            انتكست، نبدا من جديد
+          </Txt>
+        </Tap>
+      )}
 
       <DaysMap api={api} />
 
@@ -175,24 +180,6 @@ function Counter({ api }: { api: BeastApi }) {
           <Minus size={20} color={api.canGoEarlier ? p.accent : p.faint} />
         </RoundButton>
       </View>
-
-      {asking ? (
-        <Confirm
-          text={`العد يرجع لـ 0. ${daysText(days)} تبقى مسجلة في اللي فات.`}
-          yes="ابدا من جديد"
-          onYes={() => {
-            api.restart();
-            setAsking(false);
-          }}
-          onNo={() => setAsking(false)}
-        />
-      ) : (
-        <Tap haptic disabled={days === 0} style={[surfaceStyle(p, 'raisedSmall', 27), styles.button, { marginHorizontal: 24 }]} onPress={() => setAsking(true)}>
-          <Txt weight="medium" tint={days === 0 ? p.faint : p.accent}>
-            نبدا من جديد
-          </Txt>
-        </Tap>
-      )}
 
       {past.length > 0 && (
         <View style={{ paddingHorizontal: 28, gap: 12 }}>
@@ -266,11 +253,11 @@ function DaysMap({ api }: { api: BeastApi }) {
       <View style={styles.past}>
         <Txt weight="medium">{api.mapFrom === 1 ? 'خريطة 90 يوم' : `من ${api.mapFrom} لـ ${api.mapFrom + 89}`}</Txt>
         <Txt size={15} tint={p.soft}>
-          {full === 0 ? 'كمل 3 مراحل ويتلون' : `كملت ${daysText(full)}`}
+          {full === 0 ? 'كل نهار يفوت يتلون' : `فات ${daysText(full)}`}
         </Txt>
       </View>
       <Surface kind="well" radius={24} style={styles.map}>
-        <View accessible accessibilityRole="image" accessibilityLabel={`كملت ${full} من ${api.map.length} يوم`} style={{ gap: 6 }}>
+        <View accessible accessibilityRole="image" accessibilityLabel={`فات ${full} من ${api.map.length} يوم`} style={{ gap: 6 }}>
           {Array.from({ length: 9 }, (_, row) => (
             <View key={row} style={{ flexDirection: 'row', gap: 6 }}>
               {api.map.slice(row * 10, row * 10 + 10).map((n, i) => (
@@ -333,7 +320,6 @@ const styles = StyleSheet.create({
   square: { flex: 1, aspectRatio: 1, borderRadius: 7, borderWidth: 2, padding: 1 },
   stat: { flex: 1, paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
   stage: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14 },
-  remind: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingHorizontal: 28, marginVertical: -8 },
   start: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 28 },
   button: { height: 54, alignItems: 'center', justifyContent: 'center' },
   past: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

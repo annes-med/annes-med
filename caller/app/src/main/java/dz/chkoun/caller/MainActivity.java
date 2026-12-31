@@ -40,7 +40,18 @@ public class MainActivity extends Activity {
         setContentView(s);
     }
 
-    @Override protected void onResume() { super.onResume(); draw(); }
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener changed = (p, k) -> draw();
+
+    @Override protected void onResume() {
+        super.onResume();
+        draw();
+        box.postDelayed(this::draw, 1000); // A service enabled a moment ago needs time to start.
+        getSharedPreferences("calls", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(changed);
+    }
+    @Override protected void onPause() {
+        getSharedPreferences("calls", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(changed);
+        super.onPause();
+    }
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { draw(); }
 
     private int px(int v) { return (int) (v * d); }
@@ -60,7 +71,8 @@ public class MainActivity extends Activity {
         try { getPackageManager().getPackageInfo(ScreenReader.TRUECALLER, 0); tc = true; } catch (PackageManager.NameNotFoundException e) { tc = false; }
         boolean phone = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
             && checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
-        boolean screen = listed("enabled_accessibility_services", ScreenReader.class);
+        boolean screenOn = listed("enabled_accessibility_services", ScreenReader.class);
+        boolean screen = screenOn && ScreenReader.self != null; // Enabled is not enough: the phone may have stopped it.
         boolean notif = listed("enabled_notification_listeners", NotifReader.class);
         boolean all = tc && phone && screen && notif;
         text(box, all ? "كلش واجد. خلي واحد رقمو ماشي مسجل عندك يعيطلك." : "كمل هاذ الخطوات بالترتيب:", 16, 0xFF4A5A52, false);
@@ -68,7 +80,7 @@ public class MainActivity extends Activity {
         step("تروكولر مثبت", tc, null, null);
         step("1. إذن المكالمات", phone, "اسمح", v -> requestPermissions(
             new String[] {Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG}, 1));
-        step("2. قراءة شاشة تروكولر", screen, "افتح الإعدادات", v -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        step(screenOn && !screen ? "2. قراءة الشاشة مفعلة بصح حابسة: طفيها وعاود شعلها" : "2. قراءة شاشة تروكولر", screen, "افتح الإعدادات", v -> open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         step("3. قراءة إشعارات تروكولر", notif, "افتح الإعدادات", v -> open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         if (Build.VERSION.SDK_INT >= 33 && !(screen && notif)) {
             LinearLayout c = panel();

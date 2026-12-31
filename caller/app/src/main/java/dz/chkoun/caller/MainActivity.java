@@ -267,6 +267,8 @@ public class MainActivity extends Activity {
         box.addView(name);
         String carrier = Phones.carrier(e.number);
         TextView number = label("\u200E" + Phones.pretty(e.number) + "\u200E" + (carrier.isEmpty() ? "" : "  ·  " + carrier), 15, MUTED, false);
+        number.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         number.setPadding(px(16), px(4), px(16), px(10));
         box.addView(number);
         sheet = new Dialog(this);
@@ -394,7 +396,8 @@ public class MainActivity extends Activity {
     }
 
     private static String when(long t) {
-        return new SimpleDateFormat(DateUtils.isToday(t) ? "HH:mm" : "dd/MM HH:mm", Locale.FRANCE).format(new Date(t));
+        // Isolated left to right, or the date and the hour swap places next to Arabic text.
+        return "\u2066" + new SimpleDateFormat(DateUtils.isToday(t) ? "HH:mm" : "dd/MM HH:mm", Locale.FRANCE).format(new Date(t)) + "\u2069";
     }
 
     private final class Rows extends RecyclerView.Adapter<Row> {
@@ -475,7 +478,9 @@ public class MainActivity extends Activity {
             t.setBackground(ripple(0));
             t.setSelected(i == tab);
             t.addView(icon(icons[i], color), new LinearLayout.LayoutParams(px(24), px(24)));
-            t.addView(label(names[i], 13, color, i == tab));
+            TextView text = label(names[i], 13, color, i == tab);
+            text.setGravity(Gravity.CENTER);
+            t.addView(text);
             t.setOnClickListener(v -> { tab = me; search.setText(""); drawTabs(); fill(); list.scrollToPosition(0); });
             tabs.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
         }

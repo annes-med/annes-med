@@ -1,0 +1,14 @@
+plugins { id "com.android.application" }
+android {
+    namespace "dz.chkoun.caller"
+    compileSdk 35
+    defaultConfig {
+        applicationId "dz.chkoun.caller"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1-test"
+    }
+    compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+}
+dependencies { testImplementation "junit:junit:4.13.2" }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "يومي",
     "slug": "yawmi",
-    "version": "1.6.1",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -15,7 +15,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "dz.yawmi.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
@@ -50,7 +50,13 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#CB4617"
+          "color": "#CB4617",
+          "sounds": [
+            "./assets/takbir/takbir_saba.mp3",
+            "./assets/takbir/takbir_hejaz.mp3",
+            "./assets/takbir/takbir_qatami.mp3",
+            "./assets/takbir/takbir_makkah.mp3"
+          ]
         }
       ],
       "expo-file-system"

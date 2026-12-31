@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { playTakbir, stopTakbir } from '../audio/takbir-player';
+import { TAKBIRS, type Takbir } from '../audio/takbirs';
 import { Icon3D, type Icon3DName } from '../components/icon3d';
-import { Bell, BellOff, Pin } from '../components/icons';
+import { Bell, BellOff, Pin, Play } from '../components/icons';
 import { Sheet } from '../components/sheet';
 import { hueStyle, onHue, Surface, surfaceStyle, usePalette } from '../components/surface';
+import { Toggle } from '../components/toggle';
 import { Tap } from '../components/tap';
 import { Txt } from '../components/txt';
 import { fullDate, todayKey } from '../store/dates';
@@ -105,6 +108,8 @@ export function Prayers({ api, bottom }: { api: PrayersApi; bottom: number }) {
               })}
             </View>
 
+            <TakbirChoice api={api} />
+
             {api.blocked && (
               <Tap style={styles.blocked} onPress={openSettings}>
                 <Txt size={15} tint={p.accent}>
@@ -129,6 +134,54 @@ export function Prayers({ api, bottom }: { api: PrayersApi; bottom: number }) {
         />
       )}
     </View>
+  );
+}
+
+/** The voice that is heard two minutes before each adhan. Choosing one plays it. */
+function TakbirChoice({ api }: { api: PrayersApi }) {
+  const p = usePalette();
+  const [last, setLast] = useState<Takbir>(api.takbir ?? 'saba');
+  useEffect(() => stopTakbir, []);
+  return (
+    <Surface kind="raised" radius={30} style={styles.takbir}>
+      <Toggle
+        label="تكبير قبل الأذان بدقيقتين"
+        text="«الله أكبر، الله أكبر» قبل الأذان بدقيقتين"
+        icon={api.takbir ? Bell : BellOff}
+        on={!!api.takbir}
+        onChange={(on) => {
+          stopTakbir();
+          api.setTakbir(on ? last : null);
+        }}
+      />
+      {api.takbir && (
+        <View style={styles.voices} accessibilityRole="radiogroup" accessibilityLabel="صوت التكبير">
+          {(Object.keys(TAKBIRS) as Takbir[]).map((id) => {
+            const on = id === api.takbir;
+            const ink = on ? p.hues.key.ink : p.ink;
+            return (
+              <Tap
+                key={id}
+                haptic
+                accessibilityRole="radio"
+                aria-checked={on}
+                accessibilityLabel={TAKBIRS[id].name}
+                style={[on ? hueStyle(p, 'key', 24) : surfaceStyle(p, 'well', 24), styles.voice]}
+                onPress={() => {
+                  setLast(id);
+                  api.setTakbir(id);
+                  playTakbir(id);
+                }}>
+                <Play size={13} color={ink} fill={ink} />
+                <Txt size={14} weight={on ? 'medium' : 'regular'} tint={ink} numberOfLines={1}>
+                  {TAKBIRS[id].name}
+                </Txt>
+              </Tap>
+            );
+          })}
+        </View>
+      )}
+    </Surface>
   );
 }
 
@@ -178,6 +231,9 @@ const styles = StyleSheet.create({
   next: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, paddingLeft: 10, paddingRight: 16 },
   bell: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
+  takbir: { paddingHorizontal: 18, paddingVertical: 12, gap: 10 },
+  voices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 6 },
+  voice: { flexBasis: '46%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, paddingHorizontal: 10 },
   blocked: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, paddingHorizontal: 18 },
   input: { width: '100%', height: 52, paddingHorizontal: 18, fontFamily: font.regular, fontSize: 16, textAlign: 'right', ...({ outlineStyle: 'none' } as object) },

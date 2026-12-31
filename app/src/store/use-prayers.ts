@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { TAKBIRS, type Takbir } from '../audio/takbirs';
 import { todayKey } from './dates';
 import { prayersFrom, prayersOn, type PrayerId } from './prayer-times';
+import type { Reminder } from './reminder-plan';
 import { syncReminders } from './reminders';
 import { load, save } from './storage';
 import { useNow } from './use-now';
 import { WILAYAS } from './wilayas';
 
-type Saved = { wilaya: number; muted: PrayerId[] };
+/** `takbir` is the voice heard before each adhan: nothing saved means the first one, null means none. */
+type Saved = { wilaya: number; muted: PrayerId[]; takbir?: Takbir | null };
 
 const KEY = 'prayers.v1';
 // Prayer times move every day, so each one is planned by its date and renewed when the app opens
 const AHEAD_DAYS = 14;
+const EARLY = 2 * 60_000;
 
 export function usePrayers() {
   // undefined while loading, null until a wilaya is chosen
@@ -25,18 +29,23 @@ export function usePrayers() {
   }, []);
 
   const wilaya = data?.wilaya;
+  const takbir = data?.takbir === null ? null : data?.takbir && TAKBIRS[data.takbir] ? data.takbir : 'saba';
   const ahead = useMemo(() => (wilaya === undefined ? [] : prayersFrom(today, AHEAD_DAYS, wilaya)), [today, wilaya]);
 
   useEffect(() => {
     if (data === undefined) return;
     const start = Date.now();
     const plan = ahead
-      .filter((t) => t.at.getTime() > start && !data?.muted.includes(t.id))
-      .map((t) => ({ title: `حان وقت ${t.name}`, body: `حسب توقيت ${WILAYAS[data!.wilaya][0]}`, at: t.at }));
+      .filter((t) => !data?.muted.includes(t.id))
+      .flatMap((t): (Reminder & { at: Date })[] => [
+        ...(takbir ? [{ title: `باقي دقيقتين على ${t.name}`, body: 'الله أكبر، الله أكبر', at: new Date(t.at.getTime() - EARLY), takbir }] : []),
+        { title: `حان وقت ${t.name}`, body: `حسب توقيت ${WILAYAS[data!.wilaya][0]}`, at: t.at },
+      ])
+      .filter((r) => r.at.getTime() > start);
     syncReminders('prayers', plan)
       .then((allowed) => setBlocked(!allowed))
       .catch((error) => console.warn('reminders', error));
-  }, [data, ahead]);
+  }, [data, ahead, takbir]);
 
   const put = (next: Saved) => {
     setData(next);
@@ -53,7 +62,9 @@ export function usePrayers() {
     next: ahead.find((t) => t.at > now),
     muted: data?.muted ?? [],
     blocked,
-    choose: (i: number) => put({ wilaya: i, muted: data?.muted ?? [] }),
+    takbir,
+    setTakbir: (next: Takbir | null) => data && put({ ...data, takbir: next }),
+    choose: (i: number) => put({ ...data, wilaya: i, muted: data?.muted ?? [] }),
     toggle: (id: PrayerId) => data && put({ ...data, muted: data.muted.includes(id) ? data.muted.filter((m) => m !== id) : [...data.muted, id] }),
   };
 }

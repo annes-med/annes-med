@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 
+import { TAKBIRS, type Takbir } from '../audio/takbirs';
 import type { Reminder, Source } from './reminder-plan';
 
 const CHANNELS: Record<Source, { id: string; name: string }> = {
@@ -8,6 +9,8 @@ const CHANNELS: Record<Source, { id: string; name: string }> = {
   stages: { id: 'tasks', name: 'تنبيهات المهام' },
   prayers: { id: 'prayers', name: 'أوقات الصلاة' },
 };
+// Android fixes the sound of a channel when it is made, so every voice has its own
+const takbirChannel = (id: Takbir) => `takbir-${id}`;
 const { DATE, DAILY } = Notifications.SchedulableTriggerInputTypes;
 
 Notifications.setNotificationHandler({
@@ -32,17 +35,26 @@ export function syncReminders(source: Source, next: Reminder[]): Promise<boolean
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 200, 250],
     });
+    for (const id of new Set(next.flatMap((r) => r.takbir ?? []))) {
+      await Notifications.setNotificationChannelAsync(takbirChannel(id), {
+        name: `التكبير قبل الأذان: ${TAKBIRS[id].name}`,
+        importance: Notifications.AndroidImportance.HIGH,
+        sound: `takbir_${id}.mp3`,
+        vibrationPattern: [0, 250, 200, 250],
+      });
+    }
     let permission = await Notifications.getPermissionsAsync();
     if (!permission.granted && permission.canAskAgain) permission = await Notifications.requestPermissionsAsync();
     if (!permission.granted) return false;
     for (const [i, r] of next.entries()) {
+      const channel = r.takbir ? takbirChannel(r.takbir) : channelId;
       await Notifications.scheduleNotificationAsync({
         identifier: `${source}-${i}`,
-        content: { title: r.title, body: r.body ?? 'حان وقت المهمة', sound: true },
+        content: { title: r.title, body: r.body ?? 'حان وقت المهمة', sound: r.takbir ? `takbir_${r.takbir}.mp3` : true },
         trigger:
           'at' in r
-            ? { type: DATE, date: r.at, channelId, delivery: 'alarmClock' }
-            : { type: DAILY, hour: r.hour, minute: r.minute, channelId, delivery: 'alarmClock' },
+            ? { type: DATE, date: r.at, channelId: channel, delivery: 'alarmClock' }
+            : { type: DAILY, hour: r.hour, minute: r.minute, channelId: channel, delivery: 'alarmClock' },
       });
     }
     return true;

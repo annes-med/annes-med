@@ -1,3 +1,4 @@
+import { playTakbir } from '../audio/takbir-player';
 import type { Reminder, Source } from './reminder-plan';
 
 // Browser preview: reminders appear inside the page, and only while it is open.
@@ -16,7 +17,10 @@ export function onRing(show: (reminder: Reminder) => void) {
     const now = Date.now();
     for (const r of Object.values(plans).flat()) {
       const at = 'at' in r ? r.at.getTime() : new Date().setHours(r.hour, r.minute, 0, 0);
-      if (at > last && at <= now) show(r);
+      if (at > last && at <= now) {
+        show(r);
+        if (r.takbir) playTakbir(r.takbir);
+      }
     }
     last = now;
   }, 1000);

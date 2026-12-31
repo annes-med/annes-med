@@ -47,24 +47,24 @@ export function WidgetCard({ data, today }: { data: WidgetData; today: string })
       <Txt size={14} tint={p.soft} style={{ paddingHorizontal: 12 }}>
         هكذا يبان الودجت في شاشة الهاتف:
       </Txt>
-      <View style={[styles.widget, { ...({ backgroundImage: 'linear-gradient(135deg, #452F9A, #1D1748 50%, #1F3FA8)' } as object) }]}>
+      <View style={[styles.widget, { ...({ backgroundImage: 'linear-gradient(135deg, #7A5443, #2B211C 50%, #8E3A1D)' } as object) }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt weight="bold">{day.date}</Txt>
-          <Txt size={15} weight="bold" tint={p.accent}>
+          <Txt weight="bold" tint="#FFFFFF">{day.date}</Txt>
+          <Txt size={15} weight="bold" tint="#FFFFFF">
             {day.beast}
           </Txt>
         </View>
         {next && (
-          <Txt size={13} tint={p.soft}>
+          <Txt size={13} tint="#FFFFFF">
             {next.text}
           </Txt>
         )}
         {(shown.length ? shown : [day.empty]).map((line, i) => (
-          <Txt key={i} size={15} numberOfLines={1}>
+          <Txt key={i} size={15} tint="#FFFFFF" numberOfLines={1}>
             {line}
           </Txt>
         ))}
-        {day.tasks.length > shown.length && <Txt size={15}>{`و ${day.tasks.length - shown.length} أخرى`}</Txt>}
+        {day.tasks.length > shown.length && <Txt size={15} tint="#FFFFFF">{`و ${day.tasks.length - shown.length} أخرى`}</Txt>}
       </View>
     </View>
   );
@@ -72,5 +72,5 @@ export function WidgetCard({ data, today }: { data: WidgetData; today: string })
 
 const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 20 },
-  widget: { borderRadius: 26, borderWidth: 1.5, borderColor: 'rgba(214,205,255,0.33)', paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
+  widget: { borderRadius: 26, borderWidth: 1.5, borderColor: 'rgba(255,230,214,0.35)', paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
 });

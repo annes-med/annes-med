@@ -2,10 +2,10 @@
   "expo": {
     "name": "يومي",
     "slug": "yawmi",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#DFE4EC",
@@ -15,7 +15,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "dz.yawmi.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
@@ -56,6 +56,6 @@
       "expo-file-system"
     ],
     "scheme": "yawmi",
-    "backgroundColor": "#120E30"
+    "backgroundColor": "#F3ECE4"
   }
 }

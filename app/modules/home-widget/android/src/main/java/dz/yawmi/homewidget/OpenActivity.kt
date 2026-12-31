@@ -70,9 +70,9 @@ class OpenActivity : Activity() {
       setStroke((1.5f * dp).toInt(), 0x40FFFFFF)
     }
 
-    val circle = text("5", 60f, light).apply { background = glass("#6B4FD0", "#3C2C80", 100f) }
+    val circle = text("5", 60f, light).apply { background = glass("#A47864", "#5A443A", 100f) }
     val stay = text("بطلت، نرجع", 17f, medium).apply {
-      background = glass("#2447BB", "#3F6BF5", 28f)
+      background = glass("#A8431F", "#C0502A", 28f)
       isClickable = true
       setOnClickListener { finish() }
     }
@@ -85,7 +85,7 @@ class OpenActivity : Activity() {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
       layoutDirection = View.LAYOUT_DIRECTION_RTL
-      setBackgroundColor(Color.parseColor("#F20D0A26"))
+      setBackgroundColor(Color.parseColor("#F21D1511"))
       fun add(view: View, w: Int, h: Int, top: Int) = addView(view, LinearLayout.LayoutParams(if (w > 0) (w * dp).toInt() else w, if (h > 0) (h * dp).toInt() else h).apply { topMargin = (top * dp).toInt() })
       add(text("محتاج ${Apps.label(this@OpenActivity, app)} دركا؟", 20f, medium), -2, -2, 0)
       add(circle, 200, 200, 34)

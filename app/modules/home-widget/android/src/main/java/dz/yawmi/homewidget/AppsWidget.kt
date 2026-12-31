@@ -90,9 +90,9 @@ class AppsWidget : AppWidgetProvider() {
         val on = group == tab
         views.setInt(TABS[i], "setBackgroundResource", if (on) R.drawable.yawmi_key else 0)
         views.setImageViewResource(TAB_ICONS[i], ICONS[i])
-        views.setInt(TAB_ICONS[i], "setColorFilter", if (on) Color.WHITE else 0xFFC9C2EC.toInt())
+        views.setInt(TAB_ICONS[i], "setColorFilter", Color.WHITE)
         views.setTextViewText(TAB_NAMES[i], NAMES[i])
-        views.setTextColor(TAB_NAMES[i], if (on) Color.WHITE else 0xFFC9C2EC.toInt())
+        views.setTextColor(TAB_NAMES[i], Color.WHITE)
         views.setOnClickPendingIntent(TABS[i], turnTo(context, group, 0))
       }
 

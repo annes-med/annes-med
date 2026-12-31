@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Calendar } from '../components/calendar';
 import { Back, Bell, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
-import { LookPicker } from '../components/look-picker';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
 import { Icon3D } from '../components/icon3d';
@@ -160,7 +159,6 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
               <Left size={20} color={p.soft} />
             </Tap>
           )}
-          <LookPicker />
           <WidgetCard data={widget} today={today} />
         </View>
       </ScrollView>

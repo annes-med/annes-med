@@ -145,9 +145,9 @@ object Apps {
       val r = size * 0.18f
       val x = r + line
       val y = size - r - line
-      c.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1D1748") })
+      c.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2B211C") })
       context.getDrawable(R.drawable.yawmi_ic_lock)!!.mutate().apply {
-        setTint(Color.parseColor("#FFC256"))
+        setTint(Color.parseColor("#FFFFFF"))
         val h = r * 0.62f
         setBounds((x - h).toInt(), (y - h).toInt(), (x + h).toInt(), (y + h).toInt())
         draw(c)

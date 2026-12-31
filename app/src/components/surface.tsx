@@ -3,7 +3,7 @@ import { View, type ViewProps, type ViewStyle } from 'react-native';
 
 import { LOOKS, type Hue, type Palette } from '../theme';
 
-export const PaletteContext = createContext<Palette>(LOOKS.glass.palette);
+export const PaletteContext = createContext<Palette>(LOOKS.mocha.palette);
 export const usePalette = () => useContext(PaletteContext);
 
 export type Kind = 'raised' | 'raisedSmall' | 'well' | 'bar';

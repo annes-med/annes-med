@@ -63,8 +63,8 @@ public class ScreenReader extends AccessibilityService {
         for (int i = 0; i < n.getChildCount(); i++) read(n.getChild(i), depth + 1);
     }
 
-    void showCard(String name, String number) {
-        String text = name + (number.isEmpty() ? "" : "\n\u200E" + number);
+    void showCard(String name, String number, String apps) {
+        String text = name + (number.isEmpty() ? "" : "\n\u200E" + Phones.pretty(number)) + (apps.isEmpty() ? "" : "\n" + apps);
         if (card != null) { card.setText(text); return; }
         float d = getResources().getDisplayMetrics().density;
         card = new TextView(this);

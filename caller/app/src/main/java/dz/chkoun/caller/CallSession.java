@@ -21,6 +21,7 @@ final class CallSession {
     final long start = System.currentTimeMillis();
     String number = "";
     boolean ended;
+    private String contact = "";
     private final List<NamePicker.Item> items = new ArrayList<>();
     private final Set<String> seen = new LinkedHashSet<>();
     private final Context app;
@@ -39,8 +40,18 @@ final class CallSession {
             current = new CallSession(c);
             if (ScreenReader.self != null) { ScreenReader.self.stop(); ScreenReader.self.start(); }
         }
-        if (current != null && number != null && !number.isEmpty() && current.number.isEmpty()) current.number = number;
+        if (current != null && number != null && !number.isEmpty() && current.number.isEmpty()) {
+            current.number = number;
+            current.showKnown();
+        }
         if (current != null) current.save();
+    }
+
+    /** A saved contact, or a name we already learned, shows at once without waiting for Truecaller. */
+    private void showKnown() {
+        contact = Book.contactName(app, number);
+        String known = contact.isEmpty() ? Names.get(app, number) : contact;
+        if (!known.isEmpty() && !ended && ScreenReader.self != null) ScreenReader.self.showCard(known, number, Book.appsLine(app, number));
     }
 
     void add(String text, String id, int height, String via) {
@@ -49,7 +60,10 @@ final class CallSession {
         items.add(it);
         save();
         NamePicker.Item best = NamePicker.pick(items);
-        if (best != null && !ended && ScreenReader.self != null) ScreenReader.self.showCard(best.text, number);
+        if (best == null || best.via.equals("after") || !contact.isEmpty()) return;
+        Names.learn(app, number, best.text);
+        String mine = Names.get(app, number);
+        if (!ended && ScreenReader.self != null) ScreenReader.self.showCard(mine.isEmpty() ? best.text : mine, number, "");
     }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("calls", Context.MODE_PRIVATE); }

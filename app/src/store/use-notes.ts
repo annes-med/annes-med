@@ -33,6 +33,7 @@ export function useNotes() {
     put: (draft: NoteDraft, id?: string) => {
       const note = { ...draft, id: id ?? Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now() };
       change([note, ...latest.current.filter((n) => n.id !== id)]);
+      return note.id;
     },
     remove: (id: string) => change(latest.current.filter((n) => n.id !== id)),
     restore: (note: Note) => change([note, ...latest.current]),

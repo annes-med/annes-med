@@ -1,8 +1,11 @@
-import { addDays, addMonths, dateAt, dayIndex, keyOf } from './dates';
+import { addDays, addMonths, dateAt, dayIndex, keyOf, nearDay } from './dates';
 import type { PrayerId } from './prayer-times';
 
 /** What a sentence says about when, and what is left of it as the title. */
 export type Understood = { title: string; date?: string; time?: string; daily: boolean; remind: boolean };
+/** What was understood, in a few words; empty when the sentence says nothing about when. */
+export const whenText = (u: Pick<Understood, 'daily' | 'date' | 'time' | 'remind'>) => [u.daily ? 'كل يوم' : u.date && nearDay(u.date), u.time, u.remind && 'مع تنبيه'].filter(Boolean).join('، ');
+
 type Options = { now?: Date; /** The day on the screen, which a sentence without a day belongs to. */ day?: string; /** HH:MM of a prayer, for "بعد المغرب". */ prayer?: (day: string, id: PrayerId) => string | undefined };
 
 /** One spelling for the many ways a word is written. */

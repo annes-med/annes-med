@@ -15,9 +15,9 @@ import { VoiceField } from './voice-field';
 type NoteHue = Exclude<Hue, 'key'>;
 const COLORS: Record<NoteHue, string> = { violet: 'بنفسجي', blue: 'أزرق', teal: 'أخضر', gold: 'ذهبي', red: 'أحمر', pink: 'وردي' };
 
-type Props = { note?: Note; record?: boolean; onQuiet: () => void; onSave: (draft: NoteDraft) => void; onRemove: () => void; onClose: () => void };
+type Props = { note?: Note; onQuiet: () => void; onSave: (draft: NoteDraft) => void; onRemove: () => void; onClose: () => void };
 
-export function NoteSheet({ note, record, onQuiet, onSave, onRemove, onClose }: Props) {
+export function NoteSheet({ note, onQuiet, onSave, onRemove, onClose }: Props) {
   const p = usePalette();
   const [text, setText] = useState(note?.text ?? '');
   const [voice, setVoice] = useState<Voice | undefined>(note?.voice);
@@ -48,7 +48,7 @@ export function NoteSheet({ note, record, onQuiet, onSave, onRemove, onClose }: 
       }>
       <Surface kind="well" radius={22} style={{ flexShrink: 1 }}>
         <TextInput
-          autoFocus={!note && !record}
+          autoFocus={!note}
           value={text}
           onChangeText={setText}
           multiline
@@ -58,7 +58,7 @@ export function NoteSheet({ note, record, onQuiet, onSave, onRemove, onClose }: 
           style={[styles.input, { color: p.ink }, isWeb && { textAlign: 'right' }]}
         />
       </Surface>
-      <VoiceField voice={voice} auto={record} onChange={setVoice} onText={(said) => setText((now) => `${now.trim()} ${said}`.trim())} onBusy={setBusy} onQuiet={onQuiet} />
+      <VoiceField kind="note" voice={voice} unwritten={note?.text === ''} onChange={setVoice} onText={(said) => setText((now) => `${now.trim()}\n${said}`.trim())} onBusy={setBusy} onQuiet={onQuiet} />
       <View accessibilityRole="radiogroup" accessibilityLabel="اللون" style={styles.colors}>
         {(Object.keys(COLORS) as NoteHue[]).map((h) => (
           <Tap key={h} haptic accessibilityRole="radio" aria-checked={h === hue} accessibilityLabel={COLORS[h]} style={styles.color} onPress={() => setHue(h)}>

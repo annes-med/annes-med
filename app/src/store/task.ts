@@ -15,4 +15,7 @@ export type Task = {
   done: string[];
 };
 
+/** The title of a recording that was not written down yet. */
+export const VOICE_TITLE = 'تسجيل صوتي';
+
 export type Draft = Pick<Task, 'title' | 'daily' | 'date' | 'time' | 'remind' | 'voice'>;

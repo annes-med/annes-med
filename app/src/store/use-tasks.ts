@@ -99,10 +99,11 @@ export function useTasks() {
   );
 
   const put = useCallback(
-    (draft: Draft, id?: string) =>
-      update((list) =>
-        id ? list.map((t) => (t.id === id ? { ...t, ...draft } : t)) : [...list, { ...draft, id: newId(), done: [] }],
-      ),
+    (draft: Draft, id?: string) => {
+      const key = id ?? newId();
+      update((list) => (id ? list.map((t) => (t.id === id ? { ...t, ...draft } : t)) : [...list, { ...draft, id: key, done: [] }]));
+      return key;
+    },
     [update],
   );
 

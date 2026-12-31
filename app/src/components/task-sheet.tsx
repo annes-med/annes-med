@@ -4,9 +4,9 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import type { Voice } from '../audio/voice-types';
 import { addDays, nearDay, todayKey } from '../store/dates';
-import { understand, type Understood } from '../store/understand';
+import { understand, whenText } from '../store/understand';
 import type { PrayersApi } from '../store/use-prayers';
-import type { Draft, Task } from '../store/task';
+import { VOICE_TITLE, type Draft, type Task } from '../store/task';
 import { font, isWeb } from '../theme';
 import { Bell, Calendar, Check, Left, Right, Trash } from './icons';
 import { RoundButton } from './round-button';
@@ -18,7 +18,7 @@ import { Toggle } from './toggle';
 import { Txt } from './txt';
 import { VoiceField } from './voice-field';
 
-type Props = { task?: Task; day: string; record?: boolean; prayerClock: PrayersApi['clockOf']; onQuiet: () => void; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
+type Props = { task?: Task; day: string; prayerClock: PrayersApi['clockOf']; onQuiet: () => void; onSave: (draft: Draft) => void; onRemove: () => void; onClose: () => void };
 
 /** Types the colon itself: 930 → 9:30, 1830 → 18:30. */
 const formatTime = (text: string) => {
@@ -33,12 +33,9 @@ const readTime = (text: string) => {
   return Number(h) < 24 && Number(m) < 60 ? `${h.padStart(2, '0')}:${m}` : null;
 };
 
-/** What was understood, in a few words; empty when the sentence says nothing about when. */
-const inWords = (u: Understood) => [u.daily ? 'كل يوم' : u.date && nearDay(u.date), u.time, u.remind && 'مع تنبيه'].filter(Boolean).join('، ');
-
-export function TaskSheet({ task, day, record, prayerClock, onQuiet, onSave, onRemove, onClose }: Props) {
+export function TaskSheet({ task, day, prayerClock, onQuiet, onSave, onRemove, onClose }: Props) {
   const p = usePalette();
-  const [title, setTitle] = useState(task?.title ?? '');
+  const [title, setTitle] = useState(task && task.title !== VOICE_TITLE ? task.title : '');
   const [time, setTime] = useState(task?.time ?? '');
   const [repeat, setRepeat] = useState<'once' | 'daily'>(task?.daily ? 'daily' : 'once');
 
@@ -55,7 +52,7 @@ export function TaskSheet({ task, day, record, prayerClock, onQuiet, onSave, onR
   const read = (text: string) => understand(text, today, { day: date < today ? today : date, prayer: prayerClock });
   const fill = (said: string, before: string) => {
     const u = read(said);
-    const words = inWords(u);
+    const words = whenText(u);
     const whole = `${before} ${said}`.trim();
     if (!words) return setTitle(whole);
     setTitle(`${before} ${u.title}`.trim());
@@ -77,7 +74,7 @@ export function TaskSheet({ task, day, record, prayerClock, onQuiet, onSave, onR
       },
     });
   };
-  const guess = !got && !plain && title !== task?.title ? inWords(read(title)) : '';
+  const guess = !got && !plain && title !== task?.title ? whenText(read(title)) : '';
 
   const at = readTime(time);
   const ok = (title.trim().length > 0 || voice !== undefined) && at !== null && !recording;
@@ -85,7 +82,7 @@ export function TaskSheet({ task, day, record, prayerClock, onQuiet, onSave, onR
     if (!ok) return;
     const daily = repeat === 'daily';
     // Keep the original day unless the kind of task changed
-    onSave({ title: title.trim() || 'تسجيل صوتي', daily, date: task && task.daily !== daily && date === task.date ? day : date, time: at, remind: !!at && remind, voice });
+    onSave({ title: title.trim() || VOICE_TITLE, daily, date: task && task.daily !== daily && date === task.date ? day : date, time: at, remind: !!at && remind, voice });
   };
   // Grows with what was said, up to five lines
   const lines = Math.min(5, Math.max(1, Math.ceil(title.length / 32)));
@@ -104,7 +101,7 @@ export function TaskSheet({ task, day, record, prayerClock, onQuiet, onSave, onR
       }>
       <Surface kind="well" radius={18}>
         <TextInput
-          autoFocus={!task && !record}
+          autoFocus={!task}
           value={title}
           onChangeText={setTitle}
           onSubmitEditing={submit}
@@ -120,7 +117,7 @@ export function TaskSheet({ task, day, record, prayerClock, onQuiet, onSave, onR
           style={[input, styles.title, { height: 32 + lines * 26 }, isWeb && { textAlign: 'right' }]}
         />
       </Surface>
-      <VoiceField voice={voice} auto={record} onChange={setVoice} hint="قول: فكرني غدوة على 5 ..." onText={(said) => fill(said, title.trim())} onBusy={setRecording} onQuiet={onQuiet} />
+      <VoiceField kind="task" voice={voice} unwritten={task?.title === VOICE_TITLE} onChange={setVoice} onText={(said) => fill(said, title.trim())} onBusy={setRecording} onQuiet={onQuiet} />
       {got && (
         <Animated.View entering={FadeInDown.duration(260)} style={[hueStyle(p, 'teal', 24), styles.got]}>
           <Check size={20} color={p.hues.teal.ink} strokeWidth={2.8} />

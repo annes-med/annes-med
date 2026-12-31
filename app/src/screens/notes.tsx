@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HoldMic } from '../components/hold-mic';
 import { Icon3D } from '../components/icon3d';
-import { Mic, PinTop, Plus } from '../components/icons';
+import { PinTop, Plus } from '../components/icons';
 import { NoteSheet } from '../components/note-sheet';
+import { QuickVoice, useQuickVoice } from '../components/quick-voice';
 import { RoundButton } from '../components/round-button';
 import { hueStyle, onHue, PaletteContext, Surface, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
@@ -22,9 +24,25 @@ const SEARCH_FROM = 6;
 export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number; onQuiet: () => void }) {
   const p = usePalette();
   const insets = useSafeAreaInsets();
-  const [sheet, setSheet] = useState<{ note?: Note; record?: boolean } | null>(null);
+  const [sheet, setSheet] = useState<{ note?: Note } | null>(null);
   const [removed, setRemoved] = useState<Note | null>(null);
   const [search, setSearch] = useState('');
+  const latest = useRef(api);
+  latest.current = api;
+  const voice = useQuickVoice({
+    kind: 'note',
+    onQuiet,
+    onVoice: (made) => {
+      setRemoved(null);
+      return api.put({ text: '', voice: made, hue: 'violet' });
+    },
+    onText: (id, text) => {
+      // It may have been changed or deleted in the meantime
+      const note = latest.current.notes.find((n) => n.id === id);
+      if (note) latest.current.put({ ...note, text: `${note.text}\n${text}`.trim() }, id);
+      return `تكتبت: ${text}`;
+    },
+  });
   if (!api.ready) return null;
 
   const searching = api.notes.length >= SEARCH_FROM;
@@ -37,9 +55,7 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
           <Txt size={24} weight="medium" accessibilityRole="header" style={{ flex: 1 }}>
             ملاحظات
           </Txt>
-          <RoundButton size={54} label="ملاحظة بصوتك" onPress={() => setSheet({ record: true })}>
-            <Mic size={22} color={p.ink} />
-          </RoundButton>
+          <HoldMic size={54} label="ملاحظة بصوتك" hold={voice.hold} />
           <RoundButton size={54} label="ملاحظة جديدة" onPress={() => setSheet({})}>
             <Plus size={24} color={p.ink} />
           </RoundButton>
@@ -77,7 +93,7 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
           <View style={styles.empty}>
             <Icon3D name="note" size={96} />
             <Txt tint={p.soft} style={{ textAlign: 'center' }}>
-              اضغط على + واكتب فكرتك، ولا على الميكروفون وقولها.
+              اضغط على + واكتب فكرتك، ولا خليك ضاغط على الميكروفون وقولها.
             </Txt>
           </View>
         )}
@@ -100,10 +116,10 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
           }}
         />
       )}
+      <QuickVoice voice={voice} bottom={bottom} onEdit={(id) => setSheet({ note: api.notes.find((n) => n.id === id) })} />
       {sheet && (
         <NoteSheet
           note={sheet.note}
-          record={sheet.record}
           onQuiet={onQuiet}
           onClose={() => setSheet(null)}
           onSave={(draft) => {
@@ -111,6 +127,7 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
             setSheet(null);
           }}
           onRemove={() => {
+            voice.clear();
             api.remove(sheet.note!.id);
             setRemoved(sheet.note!);
             setSheet(null);

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Burst } from '../components/burst';
 import { Calendar } from '../components/calendar';
 import { Dial } from '../components/dial';
+import { HoldMic } from '../components/hold-mic';
 import { Icon3D } from '../components/icon3d';
-import { Back, Bell, Fingerprint, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
+import { Back, Bell, Fingerprint, Grid, Left, Plus, Right, Trash } from '../components/icons';
 import { LinkRow } from '../components/link-row';
+import { QuickVoice, useQuickVoice } from '../components/quick-voice';
 import { Rolling } from '../components/rolling';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
@@ -26,7 +28,8 @@ import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/date
 import { phoneApps } from '../store/phone-apps';
 import { openSettings } from '../store/reminders';
 import { daysText, type BeastApi } from '../store/use-beast';
-import type { Task } from '../store/task';
+import { VOICE_TITLE, type Task } from '../store/task';
+import { understand, whenText } from '../store/understand';
 import { streak, type TasksApi } from '../store/use-tasks';
 import type { LockApi } from '../store/use-lock';
 import type { PrayersApi } from '../store/use-prayers';
@@ -62,22 +65,50 @@ export function Today({ api, beast, lock, widget, prayerClock, bottom, record, o
   const { today } = api;
   const [picked, setPicked] = useState<string | null>(null); // null follows today past midnight
   const [view, setView] = useState<'week' | 'month'>('week');
-  const [sheet, setSheet] = useState<{ task?: Task; record?: boolean } | null>(null);
+  const [sheet, setSheet] = useState<{ task?: Task } | null>(null);
   const [removed, setRemoved] = useState<{ task: Task; index: number } | null>(null);
   const [week, setWeek] = useState(false);
   const [won, setWon] = useState(0); // counts the times a day was finished, for its confetti
-
-  useEffect(() => {
-    if (!record) return;
-    setSheet({ record: true });
-    onRecord();
-  }, [record, onRecord]);
 
   const day = picked ?? today;
   const select = (d: string) => setPicked(d === today ? null : d);
   const jump = (n: number) => select(view === 'month' ? addMonths(day, n) : addDays(day, n * 7));
   const list = api.forDay(day);
+
+  const home = day < today ? today : day; // a new task is not put on a day that is over
+  const latest = useRef(api);
+  latest.current = api;
+  const voice = useQuickVoice({
+    kind: 'task',
+    onQuiet,
+    onVoice: (made) => {
+      setRemoved(null);
+      setPicked(home === today ? null : home);
+      return api.put({ title: VOICE_TITLE, daily: false, date: home, voice: made });
+    },
+    onText: (id, text) => {
+      const task = latest.current.tasks.find((t) => t.id === id);
+      // It may have been changed or deleted in the meantime
+      if (task?.title !== VOICE_TITLE) return `تكتبت: ${text}`;
+      const u = understand(text, today, { day: task.date, prayer: prayerClock });
+      const date = u.date ?? task.date;
+      latest.current.put({ title: u.title, daily: u.daily, date, time: u.time, remind: u.remind, voice: task.voice }, id);
+      if (!u.daily) select(date);
+      const when = whenText({ ...u, date });
+      return `${u.title}، ${when}`;
+    },
+  });
+  const { beginFree } = voice;
+  useEffect(() => {
+    if (!record) return;
+    beginFree();
+    onRecord();
+    // Once for each time the widget asks
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [record, onRecord]);
+
   const remove = (task: Task) => {
+    voice.clear();
     setRemoved({ task, index: api.tasks.findIndex((t) => t.id === task.id) });
     api.remove(task.id);
   };
@@ -149,9 +180,7 @@ export function Today({ api, beast, lock, widget, prayerClock, bottom, record, o
                 {api.ready ? summary(left, list.length) : ''}
               </Txt>
             </Surface>
-            <RoundButton size={54} label="زيد مهمة بصوتك" onPress={() => setSheet({ record: true })}>
-              <Mic size={22} color={p.ink} />
-            </RoundButton>
+            <HoldMic size={54} label="زيد مهمة بصوتك" hold={voice.hold} />
             <RoundButton size={54} label="زيد مهمة" onPress={() => setSheet({})}>
               <Plus size={24} color={p.ink} />
             </RoundButton>
@@ -183,7 +212,7 @@ export function Today({ api, beast, lock, widget, prayerClock, bottom, record, o
           </Sortable>
           {api.ready && list.length === 0 && (
             <Txt tint={p.soft} style={{ textAlign: 'center', paddingTop: 14 }}>
-              نهار فارغ. اضغط على + باش تزيد مهمة.
+              نهار فارغ. اضغط على +، ولا خليك ضاغط على الميكروفون واهدر.
             </Txt>
           )}
         </View>
@@ -218,11 +247,12 @@ export function Today({ api, beast, lock, widget, prayerClock, bottom, record, o
         />
       )}
 
+      <QuickVoice voice={voice} bottom={bottom} onEdit={(id) => setSheet({ task: api.tasks.find((t) => t.id === id) })} />
+
       {sheet && (
         <TaskSheet
           task={sheet.task}
           day={day}
-          record={sheet.record}
           prayerClock={prayerClock}
           onQuiet={onQuiet}
           onClose={() => setSheet(null)}

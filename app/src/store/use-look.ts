@@ -5,10 +5,10 @@ import { load, save } from './storage';
 
 /** The page made for comparing the looks keeps the choices always in sight. */
 export const COMPARING = isWeb && typeof location !== 'undefined' && location.pathname.includes('/styles/');
-const KEY = COMPARING ? 'look.styles2' : 'look.v1';
+const KEY = COMPARING ? 'look.styles3' : 'look.v1';
 
 export function useLook() {
-  const [look, set] = useState<Look>(COMPARING ? 'rumman' : 'glass');
+  const [look, set] = useState<Look>(COMPARING ? 'lime' : 'glass');
   useEffect(() => {
     load<Look>(KEY).then((saved) => saved && LOOKS[saved] && set(saved));
   }, []);

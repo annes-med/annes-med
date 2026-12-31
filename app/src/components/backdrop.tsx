@@ -13,19 +13,20 @@ const LIGHTS = [
 
 export function Backdrop() {
   const p = usePalette();
-  if (p.flat) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: p.ground }]} />;
+  if (p.flat && !p.glow) return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: p.ground }]} />;
+  const lights = p.glow ? [{ id: `glow-${p.glow.slice(1)}`, cx: '50%', cy: '14%', r: '62%', color: p.glow, o: 0.75 }] : LIGHTS;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: p.ground }]}>
       <Svg width="100%" height="100%">
         <Defs>
-          {LIGHTS.map((l) => (
+          {lights.map((l) => (
             <RadialGradient key={l.id} id={l.id} cx={l.cx} cy={l.cy} r={l.r}>
               <Stop offset="0" stopColor={l.color} stopOpacity={l.o} />
               <Stop offset="1" stopColor={l.color} stopOpacity={0} />
             </RadialGradient>
           ))}
         </Defs>
-        {LIGHTS.map((l) => (
+        {lights.map((l) => (
           <Rect key={l.id} width="100%" height="100%" fill={`url(#${l.id})`} />
         ))}
       </Svg>

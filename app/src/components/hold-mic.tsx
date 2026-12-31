@@ -68,9 +68,10 @@ export function HoldMic({ hold, label, size }: { hold: Hold; label: string; size
 
 const BARS = 26;
 
-/** The voice as moving bars, newest beside the clock. */
-export function LiveVoice({ level, startedAt }: { level: () => number; startedAt: number }) {
+/** The words as they are heard; moving bars until the first one. */
+export function LiveVoice({ hold }: { hold: Hold }) {
   const p = usePalette();
+  const { level, words } = hold;
   const [bars, setBars] = useState<number[]>(() => Array(BARS).fill(0));
   useEffect(() => {
     const timer = setInterval(() => setBars((old) => [...old.slice(1), level()]), 90);
@@ -78,13 +79,19 @@ export function LiveVoice({ level, startedAt }: { level: () => number; startedAt
   }, [level]);
   return (
     <>
-      <View style={{ flex: 1, height: 36, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' }} accessibilityLabel="راني نسجل">
-        {bars.map((v, i) => (
-          <View key={i} style={{ width: 3, borderRadius: 2, height: 4 + v * 30, backgroundColor: v > 0.05 ? p.accent : p.faint }} />
-        ))}
-      </View>
+      {words ? (
+        <Txt size={15} tint={p.ink} numberOfLines={2} style={{ flex: 1 }}>
+          {words.split(' ').slice(-10).join(' ')}
+        </Txt>
+      ) : (
+        <View style={{ flex: 1, height: 36, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', overflow: 'hidden' }} accessibilityLabel="راني نسمع">
+          {bars.map((v, i) => (
+            <View key={i} style={{ width: 3, borderRadius: 2, height: 4 + v * 30, backgroundColor: v > 0.05 ? p.accent : p.faint }} />
+          ))}
+        </View>
+      )}
       <Txt weight="medium" tint={p.ink} style={{ minWidth: 46, textAlign: 'center' }}>
-        {clock(Math.max(0, Date.now() - startedAt) / 1000)}
+        {clock(Math.max(0, Date.now() - (hold.startedAt ?? Date.now())) / 1000)}
       </Txt>
     </>
   );

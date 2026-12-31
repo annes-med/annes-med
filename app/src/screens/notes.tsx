@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,20 +27,11 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
   const [sheet, setSheet] = useState<{ note?: Note } | null>(null);
   const [removed, setRemoved] = useState<Note | null>(null);
   const [search, setSearch] = useState('');
-  const latest = useRef(api);
-  latest.current = api;
   const voice = useQuickVoice({
-    kind: 'note',
     onQuiet,
-    onVoice: (made) => {
+    onText: (text) => {
       setRemoved(null);
-      return api.put({ text: '', voice: made, hue: 'violet' });
-    },
-    onText: (id, text) => {
-      // It may have been changed or deleted in the meantime
-      const note = latest.current.notes.find((n) => n.id === id);
-      if (note) latest.current.put({ ...note, text: `${note.text}\n${text}`.trim() }, id);
-      return `تكتبت: ${text}`;
+      return { id: api.put({ text, hue: 'violet' }), text: `تكتبت: ${text}` };
     },
   });
   if (!api.ready) return null;

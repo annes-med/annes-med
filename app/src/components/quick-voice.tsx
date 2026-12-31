@@ -3,68 +3,43 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { useHold } from '../audio/use-hold';
-import { PROBLEMS, useWriting } from '../audio/use-writing';
-import type { Voice } from '../audio/voice-types';
-import type { Writing } from '../audio/writing-rules';
 import { openSettings } from '../store/reminders';
 import { isWeb } from '../theme';
 import { LiveVoice } from './hold-mic';
 import { Check, Close } from './icons';
-import { KeyForm } from './key-form';
 import { RoundButton } from './round-button';
-import { Sheet } from './sheet';
 import { onBar, PaletteContext, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
-import { REFUSED, TOO_SHORT } from './voice-field';
+import { TROUBLE } from './voice-field';
 
+type Done = { id: string; text: string };
 type Options = {
-  kind: Writing;
   onQuiet: () => void;
-  /** Keeps the recording at once, so nothing is lost if it cannot be written. Gives the id it was kept under. */
-  onVoice: (voice: Voice) => string;
-  /** The words arrived. Gives what to tell the user. */
-  onText: (id: string, text: string, voice: Voice) => string;
+  /** Keeps what was said. Gives where it went and what to tell the user. */
+  onText: (text: string) => Done;
 };
 
 /** Hold, speak, let go: it is written and kept without another tap. */
-export function useQuickVoice({ kind, onQuiet, onVoice, onText }: Options) {
-  const writing = useWriting(kind);
+export function useQuickVoice({ onQuiet, onText }: Options) {
   const [free, setFree] = useState(false); // started without a finger on the button
-  const [done, setDone] = useState<{ id: string; text: string } | null>(null);
-  const words = useRef(onText);
-  words.current = onText;
-  const hold = useHold({
-    onQuiet,
-    onVoice: (voice) => {
-      const id = onVoice(voice);
-      writing.write(voice.id, (text) => setDone({ id, text: words.current(id, text, voice) }));
-    },
-  });
-  const clear = () => {
+  const [done, setDone] = useState<Done | null>(null);
+  const hold = useHold({ onQuiet, onText: (text) => setDone(onText(text)) });
+  const begin = (alone: boolean) => {
+    setFree(alone);
     setDone(null);
-    hold.clear();
-    writing.clear();
+    return hold.begin();
   };
   return {
-    writing,
     done,
-    clear,
     free,
-    hold: {
-      ...hold,
-      begin: () => {
-        setFree(false);
-        setDone(null);
-        return hold.begin();
-      },
-    },
-    /** Records until a button is tapped, for the widget's microphone. */
-    beginFree: () => {
-      setFree(true);
+    clear: () => {
       setDone(null);
-      return hold.begin();
+      hold.clear();
     },
+    hold: { ...hold, begin: () => begin(false) },
+    /** Listens until a button is tapped, for the widget's microphone. */
+    beginFree: () => begin(true),
   };
 }
 
@@ -74,8 +49,8 @@ type Props = { voice: ReturnType<typeof useQuickVoice>; bottom: number; /** Open
 export function QuickVoice({ voice, bottom, onEdit }: Props) {
   const page = usePalette();
   const p = onBar(page);
-  const { hold, writing, done, free, clear } = voice;
-  const passing = done?.id ?? hold.trouble ?? (writing.askKey ? null : writing.problem);
+  const { hold, done, free, clear } = voice;
+  const passing = done ?? hold.trouble;
   const latest = useRef(clear);
   latest.current = clear;
   useEffect(() => {
@@ -107,14 +82,14 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
             <Close size={20} color={p.soft} />
           </RoundButton>
         )}
-        <LiveVoice level={hold.level} startedAt={hold.startedAt} />
+        <LiveVoice hold={hold} />
         {free && (
           <RoundButton size={46} label="كمل التسجيل" onPress={() => hold.end()}>
             <Check size={21} color={p.accent} strokeWidth={2.6} />
           </RoundButton>
         )}
       </>
-    ) : writing.writing ? (
+    ) : hold.writing ? (
       <>
         <ActivityIndicator size="small" color={p.accent} />
         {line('راني نكتب')}
@@ -124,12 +99,10 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
         onEdit(done.id);
         clear();
       })
-    ) : hold.trouble === 'short' ? (
-      line(TOO_SHORT)
-    ) : hold.trouble === 'refused' ? (
-      isWeb ? line(REFUSED) : line('الميكروفون محبوس في الهاتف.', 'شعلو', openSettings)
-    ) : writing.problem && !writing.askKey ? (
-      line(PROBLEMS[writing.problem], writing.problem === 'network' ? 'عاود' : undefined, writing.again)
+    ) : hold.trouble === 'refused' && !isWeb ? (
+      line('الميكروفون محبوس في الهاتف.', 'شعلو', openSettings)
+    ) : hold.trouble ? (
+      line(TROUBLE[hold.trouble])
     ) : null;
 
   return (
@@ -149,16 +122,6 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
             </Txt>
           </View>
         </Animated.View>
-      )}
-      {writing.askKey && (
-        <Sheet title="باش نكتبلك" onClose={clear}>
-          {writing.problem === 'key' && (
-            <Txt size={14} tint={page.accent}>
-              {PROBLEMS.key}
-            </Txt>
-          )}
-          <KeyForm onSave={writing.giveKey} />
-        </Sheet>
       )}
     </>
   );

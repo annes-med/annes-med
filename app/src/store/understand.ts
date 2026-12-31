@@ -9,7 +9,7 @@ export const whenText = (u: Pick<Understood, 'daily' | 'date' | 'time' | 'remind
 type Options = { now?: Date; /** The day on the screen, which a sentence without a day belongs to. */ day?: string; /** HH:MM of a prayer, for "بعد المغرب". */ prayer?: (day: string, id: PrayerId) => string | undefined };
 
 /** One spelling for the many ways a word is written. */
-const plain = (word: string) =>
+export const plain = (word: string) =>
   word
     .replace(/[\u064B-\u0652\u0640\u200E\u200F]/g, '')
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
@@ -22,7 +22,7 @@ const table = <T,>(...rows: [T, string][]) => new Map(rows.flatMap(([value, word
 
 const REMIND = new Set('فكرني فكريني ذكرني ذكريني نبهني نبهيني نوضني نوضيني'.split(' '));
 const ADD = new Set('زيد زيدلي زيدي سجل سجلي سجللي حط حطلي ضيف ضيفلي دير ديرلي'.split(' '));
-const DAYS = table<number>(
+export const DAYS = table<number>(
   [0, 'الأحد لحد الحد أحد'],
   [1, 'الاثنين الإثنين لثنين لاثنين التنين لتنين اثنين'],
   [2, 'الثلاثاء الثلاثا الثلاث لثلاثا لتلاتا التلاتا التلات لتلات ثلاثاء'],
@@ -35,7 +35,7 @@ const MONTHS = table<number>(
   [1, 'جانفي يناير'], [2, 'فيفري فبراير'], [3, 'مارس'], [4, 'أفريل أبريل'], [5, 'ماي مايو'], [6, 'جوان يونيو'],
   [7, 'جويلية يوليو'], [8, 'أوت أغسطس'], [9, 'سبتمبر'], [10, 'أكتوبر'], [11, 'نوفمبر'], [12, 'ديسمبر'],
 );
-const NUMBERS = table<number>(
+export const NUMBERS = table<number>(
   [1, 'الوحدة لوحدة وحدة واحدة الواحدة'], [2, 'الزوج زوج الثنين اثنين الثانية جوج'], [3, 'الثلاثة ثلاثة تلاتة التلاتة الثالثة'], [4, 'الربعة ربعة أربعة الأربعة الرابعة'],
   [5, 'الخمسة خمسة الخامسة'], [6, 'الستة ستة السادسة'], [7, 'السبعة سبعة السابعة'], [8, 'الثمنية ثمنية الثمانية ثمانية الثامنة تمنية التمنية'],
   [9, 'التسعة تسعة التاسعة تسعود'], [10, 'العشرة عشرة العاشرة'], [11, 'الحداش حداش الحادية'], [12, 'الثناش ثناش اثناش الاثناش طناش الطناش'],

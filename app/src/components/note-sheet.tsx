@@ -58,7 +58,7 @@ export function NoteSheet({ note, onQuiet, onSave, onRemove, onClose }: Props) {
           style={[styles.input, { color: p.ink }, isWeb && { textAlign: 'right' }]}
         />
       </Surface>
-      <VoiceField kind="note" voice={voice} unwritten={note?.text === ''} onChange={setVoice} onText={(said) => setText((now) => `${now.trim()}\n${said}`.trim())} onBusy={setBusy} onQuiet={onQuiet} />
+      <VoiceField voice={voice} onRemove={() => setVoice(undefined)} onText={(said) => setText((now) => `${now.trim()}\n${said}`.trim())} onBusy={setBusy} onQuiet={onQuiet} />
       <View accessibilityRole="radiogroup" accessibilityLabel="اللون" style={styles.colors}>
         {(Object.keys(COLORS) as NoteHue[]).map((h) => (
           <Tap key={h} haptic accessibilityRole="radio" aria-checked={h === hue} accessibilityLabel={COLORS[h]} style={styles.color} onPress={() => setHue(h)}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +28,7 @@ import { addDays, addMonths, dayName, dayNumber, monthName } from '../store/date
 import { phoneApps } from '../store/phone-apps';
 import { openSettings } from '../store/reminders';
 import { daysText, type BeastApi } from '../store/use-beast';
-import { VOICE_TITLE, type Task } from '../store/task';
+import type { Task } from '../store/task';
 import { understand, whenText } from '../store/understand';
 import { streak, type TasksApi } from '../store/use-tasks';
 import type { LockApi } from '../store/use-lock';
@@ -76,26 +76,15 @@ export function Today({ api, beast, lock, widget, prayerClock, bottom, record, o
   const list = api.forDay(day);
 
   const home = day < today ? today : day; // a new task is not put on a day that is over
-  const latest = useRef(api);
-  latest.current = api;
   const voice = useQuickVoice({
-    kind: 'task',
     onQuiet,
-    onVoice: (made) => {
+    onText: (text) => {
       setRemoved(null);
-      setPicked(home === today ? null : home);
-      return api.put({ title: VOICE_TITLE, daily: false, date: home, voice: made });
-    },
-    onText: (id, text) => {
-      const task = latest.current.tasks.find((t) => t.id === id);
-      // It may have been changed or deleted in the meantime
-      if (task?.title !== VOICE_TITLE) return `تكتبت: ${text}`;
-      const u = understand(text, today, { day: task.date, prayer: prayerClock });
-      const date = u.date ?? task.date;
-      latest.current.put({ title: u.title, daily: u.daily, date, time: u.time, remind: u.remind, voice: task.voice }, id);
-      if (!u.daily) select(date);
-      const when = whenText({ ...u, date });
-      return `${u.title}، ${when}`;
+      const u = understand(text, today, { day: home, prayer: prayerClock });
+      const date = u.date ?? home;
+      const id = api.put({ title: u.title, daily: u.daily, date, time: u.time, remind: u.remind });
+      select(date);
+      return { id, text: `${u.title}، ${whenText({ ...u, date })}` };
     },
   });
   const { beginFree } = voice;

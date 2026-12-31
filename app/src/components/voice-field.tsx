@@ -1,102 +1,71 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
-import { useHold } from '../audio/use-hold';
-import { PROBLEMS, useWriting } from '../audio/use-writing';
+import { useHold, type Hold } from '../audio/use-hold';
 import { stopVoice, useVoice } from '../audio/voice-player';
 import { clock, type Voice } from '../audio/voice-types';
-import type { Writing } from '../audio/writing-rules';
 import { openSettings } from '../store/reminders';
 import { isWeb } from '../theme';
 import { HoldMic, LiveVoice } from './hold-mic';
 import { Pause, Play, Trash } from './icons';
-import { KeyForm } from './key-form';
 import { RoundButton } from './round-button';
 import { Surface, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
 
-export const REFUSED = isWeb ? 'الميكروفون ما يخدمش هنا. افتح الرابط في Chrome واسمح للميكروفون.' : 'الميكروفون محبوس. اضغط هنا وشعلو من الإعدادات.';
-export const TOO_SHORT = 'خليك ضاغط وانت تهدر، وارفع صبعك كي تكمل.';
+export const TROUBLE: Record<NonNullable<Hold['trouble']>, string> = {
+  short: 'خليك ضاغط وانت تهدر، وارفع صبعك كي تكمل.',
+  refused: isWeb ? 'الميكروفون ما يخدمش هنا. افتح الرابط في Chrome واسمح للميكروفون.' : 'الميكروفون محبوس. اضغط هنا وشعلو من الإعدادات.',
+  missing: isWeb ? 'هذا المتصفح ما يكتبش الصوت. افتح الرابط في Chrome.' : 'تطبيق Google ما يخدمش في الهاتف. شعلو ولا جددو، وعاود.',
+  network: 'ما كاش أنترنت. شوفها وعاود قولها.',
+  empty: 'ما سمعتش كلام. عاود قولها.',
+};
 
 type Props = {
-  kind: Writing;
+  /** A recording from before, which can still be heard. */
   voice?: Voice;
-  onChange: (voice?: Voice) => void;
+  onRemove: () => void;
   /** What was said, as text. */
   onText: (text: string) => void;
-  /** The recording has no words yet, so they are written as soon as it is opened. */
-  unwritten?: boolean;
   onBusy: (busy: boolean) => void;
-  /** Silence other sounds before recording. */
+  /** Silence other sounds before listening. */
   onQuiet: () => void;
 };
 
-/** Records one voice note while its button is held, writes down what it says, then plays or removes it. */
-export function VoiceField({ kind, voice, onChange, onText, unwritten, onBusy, onQuiet }: Props) {
+/** Writes what is said while its button is held. */
+export function VoiceField({ voice, onRemove, onText, onBusy, onQuiet }: Props) {
   const p = usePalette();
-  const writing = useWriting(kind);
-  const hold = useHold({
-    onQuiet,
-    onVoice: (made) => {
-      onChange(made);
-      writing.write(made.id, onText);
-    },
-  });
-  const busy = hold.startedAt !== null || writing.writing;
+  const hold = useHold({ onQuiet, onText });
+  const busy = hold.startedAt !== null || hold.writing;
   useEffect(() => onBusy(busy), [busy, onBusy]);
-
-  useEffect(() => {
-    if (voice && unwritten) writing.write(voice.id, onText);
-    return stopVoice;
-    // Only when the field first appears
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => stopVoice, []);
 
   return (
-    <View style={{ gap: 10 }}>
-      {voice ? (
-        <Recorded
-          voice={voice}
-          writing={writing.writing}
-          onRemove={() => {
-            writing.clear();
-            onChange(undefined);
-          }}
-        />
-      ) : (
-        <Surface kind="well" radius={29} style={styles.row}>
-          <HoldMic hold={hold} label="سجل بصوتك" size={46} />
-          {hold.startedAt !== null ? (
-            <LiveVoice level={hold.level} startedAt={hold.startedAt} />
-          ) : (
-            <Txt size={15} tint={p.soft} style={{ flex: 1 }} numberOfLines={1}>
-              اضغط واهدر، ونكتبلك
-            </Txt>
-          )}
-        </Surface>
-      )}
-      {writing.problem && (
-        <Tap disabled={writing.problem === 'key' || writing.problem === 'empty'} onPress={writing.again}>
-          <Txt size={14} tint={p.accent}>
-            {PROBLEMS[writing.problem]}
-            {writing.problem === 'network' && ' اضغط هنا ونعاود.'}
+    <>
+      {voice && <Recorded voice={voice} onRemove={onRemove} />}
+      <Surface kind="well" radius={29} style={styles.row}>
+        <HoldMic hold={hold} label="سجل بصوتك" size={46} />
+        {hold.startedAt !== null ? (
+          <LiveVoice hold={hold} />
+        ) : (
+          <Txt size={15} tint={p.soft} style={{ flex: 1 }} numberOfLines={1}>
+            {hold.writing ? 'راني نكتب' : 'اضغط واهدر، ونكتبلك'}
           </Txt>
-        </Tap>
-      )}
-      {writing.askKey && <KeyForm onSave={writing.giveKey} />}
+        )}
+        {hold.writing && <ActivityIndicator size="small" color={p.accent} style={{ marginHorizontal: 12 }} />}
+      </Surface>
       {hold.trouble && (
-        <Tap disabled={isWeb || hold.trouble === 'short'} onPress={openSettings}>
+        <Tap disabled={isWeb || hold.trouble !== 'refused'} onPress={openSettings}>
           <Txt size={14} tint={p.accent}>
-            {hold.trouble === 'short' ? TOO_SHORT : REFUSED}
+            {TROUBLE[hold.trouble]}
           </Txt>
         </Tap>
       )}
-    </View>
+    </>
   );
 }
 
-function Recorded({ voice, writing, onRemove }: { voice: Voice; writing: boolean; onRemove: () => void }) {
+function Recorded({ voice, onRemove }: { voice: Voice; onRemove: () => void }) {
   const p = usePalette();
   const { playing, toggle } = useVoice(voice.id);
   return (
@@ -107,12 +76,6 @@ function Recorded({ voice, writing, onRemove }: { voice: Voice; writing: boolean
       <Txt tint={p.soft} style={{ flex: 1 }}>
         {clock(voice.seconds)}
       </Txt>
-      {writing && (
-        <View style={styles.writing}>
-          <ActivityIndicator size="small" color={p.accent} />
-          <Txt size={15}>راني نكتب</Txt>
-        </View>
-      )}
       <Tap accessibilityLabel="امسح التسجيل" style={styles.trash} onPress={onRemove}>
         <Trash size={19} color={p.soft} />
       </Tap>
@@ -122,6 +85,5 @@ function Recorded({ voice, writing, onRemove }: { voice: Voice; writing: boolean
 
 const styles = StyleSheet.create({
   row: { height: 58, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  writing: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 8 },
   trash: { width: 40, height: 46, alignItems: 'center', justifyContent: 'center' },
 });

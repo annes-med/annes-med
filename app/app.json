@@ -40,6 +40,13 @@
         }
       ],
       [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "باش تسجل مهامك بصوتك",
+          "speechRecognitionPermission": "باش يتكتب واش تقول"
+        }
+      ],
+      [
         "expo-localization",
         {
           "supportsRTL": true,

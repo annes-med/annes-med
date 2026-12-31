@@ -10,10 +10,10 @@ import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react
 
 import { useMixer } from './audio/use-mixer';
 import { Backdrop } from './components/backdrop';
-import { Calendar, Bed, Flame, Mosque, Note } from './components/icons';
-import { Icon3D } from './components/icon3d';
+import { Dock } from './components/dock';
+import { Icon3D, type Icon3DName } from './components/icon3d';
 import { LookContext, LookPicker } from './components/look-picker';
-import { Segmented } from './components/segmented';
+import { TurningPage } from './components/turning-page';
 import { onBar, PaletteContext, surfaceStyle } from './components/surface';
 import { Tap } from './components/tap';
 import { Txt } from './components/txt';
@@ -57,9 +57,21 @@ export function App() {
   );
 }
 
+type Tab = 'today' | 'prayers' | 'notes' | 'sleep' | 'beast';
+const PLACES: { id: Tab; name: string; icon: Icon3DName }[] = [
+  { id: 'today', name: 'اليوم', icon: 'calendar' },
+  { id: 'prayers', name: 'الصلاة', icon: 'mosque' },
+  { id: 'notes', name: 'ملاحظات', icon: 'note' },
+  { id: 'sleep', name: 'النوم', icon: 'moon' },
+  { id: 'beast', name: 'كن وحشا', icon: 'flame' },
+];
+const order = (tab: Tab) => PLACES.findIndex((p) => p.id === tab);
+
 function Shell() {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<'today' | 'prayers' | 'notes' | 'sleep' | 'beast'>('today');
+  const [{ tab, from }, setPlace] = useState<{ tab: Tab; from: number }>({ tab: 'today', from: 0 });
+  // The bar runs from right to left, so the later pages come in from the left
+  const go = useCallback((next: Tab) => setPlace((now) => (now.tab === next ? now : { tab: next, from: Math.sign(order(next) - order(now.tab)) })), []);
   const mixer = useMixer();
   const beast = useBeast();
 
@@ -84,7 +96,7 @@ function Shell() {
   useLink((place) => {
     if (place === 'apps') return setApps({ search: true });
     setApps(null);
-    setTab('today');
+    go('today');
     if (place === 'voice') setRecord(true);
   });
 
@@ -109,11 +121,13 @@ function Shell() {
               <LookPicker />
             </View>
           )}
-          {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} record={record} onRecord={recordTaken} onApps={() => setApps({})} />}
-          {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
-          {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
-          {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
-          {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
+          <TurningPage key={tab} from={from}>
+            {tab === 'today' && <Today api={tasks} beast={beast} widget={widget} bottom={bottom} onQuiet={mixer.pause} record={record} onRecord={recordTaken} onApps={() => setApps({})} />}
+            {tab === 'prayers' && <Prayers api={prayers} bottom={bottom} />}
+            {tab === 'notes' && <Notes api={notes} bottom={bottom} onQuiet={mixer.pause} />}
+            {tab === 'sleep' && <Sleep api={mixer} bottom={bottom} />}
+            {tab === 'beast' && <Beast api={beast} bottom={bottom} />}
+          </TurningPage>
           {apps && <PhoneApps search={apps.search} onClose={() => setApps(null)} />}
           {ringing && (
             <Tap accessibilityLabel={`غلق التنبيه: ${ringing.title}`} style={[surfaceStyle(palette, 'bar', 28), styles.ring, { top: insets.top + 14 }]} onPress={() => setRinging(null)}>
@@ -129,22 +143,7 @@ function Shell() {
           <View style={[styles.dock, { paddingBottom: insets.bottom + 14 }]} pointerEvents="box-none">
             {/* The page fades away under the bar */}
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, { experimental_backgroundImage: palette.fade, ...({ backgroundImage: palette.fade } as object) }]} />
-            <Segmented
-              role="tab"
-              height={TABS}
-              kind="bar"
-              size={12}
-              stacked
-              value={tab}
-              onChange={setTab}
-              options={[
-                { id: 'today', name: 'اليوم', icon: (c) => <Calendar size={20} color={c} /> },
-                { id: 'prayers', name: 'الصلاة', icon: (c) => <Mosque size={20} color={c} /> },
-                { id: 'notes', name: 'ملاحظات', icon: (c) => <Note size={20} color={c} /> },
-                { id: 'sleep', name: 'النوم', icon: (c) => <Bed size={20} color={c} /> },
-                { id: 'beast', name: 'كن وحشا', icon: (c) => <Flame size={20} color={c} /> },
-              ]}
-            />
+            <Dock height={TABS} value={tab} onChange={go} places={PLACES} />
           </View>
         </View>
       </View>

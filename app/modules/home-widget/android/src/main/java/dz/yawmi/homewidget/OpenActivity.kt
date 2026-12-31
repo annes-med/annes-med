@@ -1,6 +1,8 @@
 package dz.yawmi.homewidget
 
+import android.animation.ValueAnimator
 import android.app.Activity
+import android.app.ActivityOptions
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -9,11 +11,16 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.Gravity
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -21,6 +28,7 @@ import android.widget.Toast
 /** Opens an app chosen on the widget. Apps that eat time ask for one breath of five seconds first. */
 class OpenActivity : Activity() {
   private var timer: CountDownTimer? = null
+  private var tile: View? = null
 
   override fun onCreate(saved: Bundle?) {
     super.onCreate(saved)
@@ -34,23 +42,65 @@ class OpenActivity : Activity() {
   }
 
   private fun start(intent: Intent) {
-    timer?.cancel()
+    stopMoving()
     val component = intent.getStringExtra("component")?.let { ComponentName.unflattenFromString(it) } ?: return finish()
     val app = Apps.all(this).firstOrNull { it.component == component }
-    if (app?.locked == true) breathe(app) else open(component)
+    when {
+      app == null -> open(component)
+      app.locked -> breathe(app)
+      else -> fly(app)
+    }
   }
 
-  private fun open(component: ComponentName) {
+  /** The app's icon turns to face you on a tile of glass, and the app grows out of it. */
+  private fun fly(app: App) {
+    if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return open(app.component)
+    val dp = resources.displayMetrics.density
+    val side = (148 * dp).toInt()
+    val glass = FrameLayout(this).apply {
+      background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xB3FFFFFF.toInt(), 0x59E2C7B6, 0x8CC98A6B.toInt())).apply {
+        cornerRadius = 46 * dp
+        setStroke((1.5f * dp).toInt(), 0xCCFFFFFF.toInt())
+      }
+      val icon = (92 * dp).toInt()
+      addView(ImageView(this@OpenActivity).apply { setImageBitmap(Apps.icon(this@OpenActivity, app, icon, false)) }, FrameLayout.LayoutParams(icon, icon, Gravity.CENTER))
+      cameraDistance = 1400 * dp
+      rotationY = -78f
+      rotationX = 14f
+      scaleX = 0.45f
+      scaleY = 0.45f
+      alpha = 0f
+    }
+    clear()
+    setContentView(FrameLayout(this).apply { addView(glass, FrameLayout.LayoutParams(side, side, Gravity.CENTER)) })
+    tile = glass
+    glass.animate().alpha(1f).rotationY(0f).rotationX(0f).scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(OvershootInterpolator(1.1f)).withEndAction {
+      open(app.component, glass)
+    }.start()
+  }
+
+  private fun clear() = window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+  private fun stopMoving() {
+    timer?.cancel()
+    // A cancelled movement does not go on to open its app
+    tile?.animate()?.cancel()
+    tile = null
+  }
+
+  private fun open(component: ComponentName, from: View? = null) {
     try {
       startActivity(
         Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(component)
-          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+        from?.let { ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height).toBundle() }
       )
       Apps.countOpening(this, component.packageName)
     } catch (e: Exception) {
       Toast.makeText(this, "هذا التطبيق ما بقاش في الهاتف", Toast.LENGTH_SHORT).show()
     }
     AppsWidget.refresh(this)
+    from?.animate()?.scaleX(1.5f)?.scaleY(1.5f)?.alpha(0f)?.setDuration(160)?.setInterpolator(DecelerateInterpolator())?.start()
     finish()
   }
 
@@ -76,7 +126,7 @@ class OpenActivity : Activity() {
       isClickable = true
       setOnClickListener { finish() }
     }
-    val enter = text("ادخل", 16f, medium, 0xFFC9C2EC.toInt()).apply {
+    val enter = text("ادخل", 16f, medium, Color.WHITE).apply {
       alpha = 0.4f
       isEnabled = false
       setOnClickListener { open(app.component) }
@@ -92,7 +142,7 @@ class OpenActivity : Activity() {
       add(stay, 230, 56, 40)
       add(enter, 230, 56, 6)
     }
-    window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+    clear()
     setContentView(root)
 
     circle.scaleX = 0.7f
@@ -119,12 +169,12 @@ class OpenActivity : Activity() {
   }
 
   override fun onDestroy() {
-    timer?.cancel()
+    stopMoving()
     super.onDestroy()
   }
 
   private fun font(id: Int): Typeface =
-    if (android.os.Build.VERSION.SDK_INT >= 26) resources.getFont(id) else Typeface.DEFAULT
+    if (Build.VERSION.SDK_INT >= 26) resources.getFont(id) else Typeface.DEFAULT
 
   companion object {
     fun intent(context: Context, component: ComponentName): Intent {

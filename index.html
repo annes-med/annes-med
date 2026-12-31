@@ -27,7 +27,7 @@
   <script>
 fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => {
   const live = (t.match(/app\.js\?v=(\w+)/) || [])[1];
-  if (live && live !== '205faf08d1' && !location.search.includes(live)) location.replace(location.pathname + '?v=' + live + location.hash);
+  if (live && live !== '2eb84a7451' && !location.search.includes(live)) location.replace(location.pathname + '?v=' + live + location.hash);
 }).catch(() => {});
 </script></head>
 
@@ -36,6 +36,6 @@ fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' }).then((r) =>
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="./app.js?v=205faf08d1" defer></script>
+  <script src="./app.js?v=2eb84a7451" defer></script>
 </body>
 </html>

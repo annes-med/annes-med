@@ -2,11 +2,13 @@ import { useRef } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type HostInstance } from 'react-native';
 
 import { isWeb } from '../theme';
-import { Surface, usePalette } from './surface';
+import { usePalette } from './surface';
+import { waveAt } from './wave';
 
 type Props = { value: number; onChange: (v: number) => void; label: string };
 
 const KNOB = 26;
+const BARS = 27;
 const clamp = (v: number) => Math.min(1, Math.max(0.05, v));
 
 /** Volume slider that fills from the right. */
@@ -55,12 +57,17 @@ export function Slider({ value, onChange, label }: Props) {
       }}
       onResponderMove={move}
       {...(webKeys as object)}>
-      <Surface kind="well" radius={8} style={styles.track} pointerEvents="none">
-        <View style={[styles.fill, { width: `${value * 100}%`, backgroundColor: p.fill }]} />
-      </Surface>
+      <View style={styles.track} pointerEvents="none">
+        {Array.from({ length: BARS }, (_, i) => {
+          const at = i / (BARS - 1);
+          // The bars rise around the knob
+          const near = Math.max(0, 1 - Math.abs(at - value) * 7);
+          return <View key={i} style={{ width: 3, borderRadius: 2, height: 7 + waveAt(i) * 13 + near * 13, backgroundColor: at <= value ? p.fill : p.faint }} />;
+        })}
+      </View>
       <View style={styles.rail} pointerEvents="none">
         <View style={{ width: `${value * 100}%` }} />
-        <View style={[styles.knob, { borderRadius: KNOB / 2, backgroundColor: p.ink, boxShadow: '0px 3px 10px rgba(0,0,0,0.3)' }]} />
+        <View style={[styles.knob, { backgroundColor: p.ink, boxShadow: '0px 3px 10px rgba(0,0,0,0.3)' }]} />
       </View>
     </View>
   );
@@ -68,8 +75,7 @@ export function Slider({ value, onChange, label }: Props) {
 
 const styles = StyleSheet.create({
   hit: { flex: 1, height: 48, justifyContent: 'center' },
-  track: { height: 14, padding: 4, flexDirection: 'row' },
-  fill: { height: 6, borderRadius: 3 },
+  track: { height: 34, paddingHorizontal: KNOB / 2 - 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rail: { position: 'absolute', left: KNOB, right: 0, flexDirection: 'row' },
-  knob: { width: KNOB, height: KNOB, flexShrink: 0 },
+  knob: { width: 14, height: 40, borderRadius: 7, marginHorizontal: (KNOB - 14) / 2, flexShrink: 0 },
 });

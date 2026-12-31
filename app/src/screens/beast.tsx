@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 
+import { Dial } from '../components/dial';
 import { HardMoment } from '../components/hard-moment';
 import { Icon3D, type Icon3DName } from '../components/icon3d';
 import { Check, Minus, Plus, Write } from '../components/icons';
+import { Rolling } from '../components/rolling';
 import { RoundButton } from '../components/round-button';
 import { hueStyle, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
@@ -23,8 +24,6 @@ const STAGE_LOOK: [Icon3DName, Hue][] = [
 
 const RING = 236;
 const STROKE = 9;
-const RADIUS = (RING - 34 - STROKE) / 2;
-const AROUND = 2 * Math.PI * RADIUS;
 
 const cheer = (days: number) =>
   days === 0 ? 'الوحش يطيح وينوض. ابدا.'
@@ -79,26 +78,10 @@ function Counter({ api }: { api: BeastApi }) {
       </View>
 
       <Surface kind="raised" radius={RING / 2} style={styles.ring}>
-        <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-          <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} stroke={p.faint} strokeOpacity={0.3} strokeWidth={STROKE} fill="none" />
-          {days + checked.length > 0 && (
-            <Circle
-              cx={RING / 2}
-              cy={RING / 2}
-              r={RADIUS}
-              stroke={p.flat ? p.fill : '#FF9A3D'}
-              strokeWidth={STROKE}
-              strokeLinecap="round"
-              strokeDasharray={[AROUND * ((days + checked.length / STAGES.length) / goal), AROUND]}
-              transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-              fill="none"
-            />
-          )}
-        </Svg>
-        <Txt size={days > 999 ? 52 : 70} weight="light" maxFontSizeMultiplier={1} style={{ lineHeight: 86 }}>
-          {days}
-        </Txt>
-        <Txt tint={p.soft}>{days >= 3 && days <= 10 ? 'أيام' : 'يوم'}</Txt>
+        <Dial size={RING - 14} stroke={STROKE} ticks value={(days + checked.length / STAGES.length) / goal}>
+          <Rolling intro text={String(days)} size={days > 999 ? 52 : 70} line={86} weight="light" />
+          <Txt tint={p.soft}>{days >= 3 && days <= 10 ? 'أيام' : 'يوم'}</Txt>
+        </Dial>
       </Surface>
 
       <View style={{ alignItems: 'center', gap: 4, paddingHorizontal: 24 }}>

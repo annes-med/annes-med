@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { addDays, DAY_LETTERS, dayName, fullDate, shortDate, weekOf } from '../store/dates';
 import { STAGES, type BeastApi } from '../store/use-beast';
 import type { TasksApi } from '../store/use-tasks';
+import { Dial } from './dial';
 import { Left, Right } from './icons';
 import { Icon3D, type Icon3DName } from './icon3d';
+import { Rolling } from './rolling';
 import { RoundButton } from './round-button';
 import { Sheet } from './sheet';
 import { Surface, usePalette } from './surface';
@@ -43,9 +46,9 @@ export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: B
         </View>
       }>
       <View style={styles.total}>
-        <Txt size={52} weight="light" maxFontSizeMultiplier={1} style={{ lineHeight: 62 }}>
-          {total ? Math.round((done / total) * 100) : 0}%
-        </Txt>
+        <Dial size={150} stroke={11} ticks value={total ? done / total : 0}>
+          <Rolling intro text={`${total ? Math.round((done / total) * 100) : 0}%`} size={26} line={36} weight="medium" />
+        </Dial>
         <Txt tint={p.soft} style={{ flex: 1 }}>
           {total ? `كملت ${done} من ${total}` : 'ما كاين حتى مهمة في هذي السمانة'}
         </Txt>
@@ -55,7 +58,7 @@ export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: B
         {days.map(({ day, ahead, done: d, total: t }, i) => (
           <View key={day} style={{ flex: 1, alignItems: 'center', gap: 6 }} accessible accessibilityLabel={ahead ? `${fullDate(day)}: مازال` : `${fullDate(day)}: ${d} من ${t}`}>
             <View style={[styles.track, { backgroundColor: `${p.faint}${ahead ? '1C' : '48'}` }]}>
-              {!ahead && d > 0 && <View style={[styles.fill, { backgroundColor: p.fill, height: Math.max(8, (d / t) * HEIGHT) }]} />}
+              {!ahead && d > 0 && <Bar height={Math.max(8, (d / t) * HEIGHT)} delay={i * 55} />}
             </View>
             <Txt size={13} weight={day === today ? 'bold' : 'regular'} tint={day === today ? p.ink : p.soft}>
               {DAY_LETTERS[i]}
@@ -72,6 +75,17 @@ export function WeekSheet({ tasks, beast, onClose }: { tasks: TasksApi; beast: B
       {beast.started && stages.length > 0 && <Fact icon="flame" name="مراحل كن وحشا" value={`${ticked} من ${stages.length * STAGES.length}`} />}
     </Sheet>
   );
+}
+
+/** Grows from the floor to its height. */
+function Bar({ height, delay }: { height: number; delay: number }) {
+  const p = usePalette();
+  const at = useSharedValue(0);
+  useEffect(() => {
+    at.value = withDelay(delay, withSpring(height, { duration: 620, dampingRatio: 0.74 }));
+  }, [at, height, delay]);
+  const style = useAnimatedStyle(() => ({ height: Math.max(0, at.value) }));
+  return <Animated.View style={[styles.fill, { backgroundColor: p.fill }, style]} />;
 }
 
 function Fact({ icon, name, value }: { icon: Icon3DName; name: string; value: string }) {

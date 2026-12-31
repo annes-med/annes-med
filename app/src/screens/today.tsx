@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Burst } from '../components/burst';
 import { Calendar } from '../components/calendar';
+import { Dial } from '../components/dial';
 import { Back, Bell, Grid, Left, Mic, Plus, Right, Trash } from '../components/icons';
+import { Rolling } from '../components/rolling';
 import { RoundButton } from '../components/round-button';
 import { Segmented } from '../components/segmented';
+import { Sortable } from '../components/sortable';
 import { Icon3D } from '../components/icon3d';
 import { hueStyle, onHue, PaletteContext, Surface, surfaceStyle, usePalette } from '../components/surface';
 import { Tap } from '../components/tap';
@@ -55,6 +59,17 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
     api.remove(task.id);
   };
   const left = list.filter((t) => !t.done.includes(day)).length;
+  const [won, setWon] = useState(0); // counts the times a day was finished, for its confetti
+  const toggle = (task: Task) => {
+    if (left === 1 && !task.done.includes(day)) setWon(won + 1);
+    api.toggle(task.id, day);
+  };
+  const timed = list.filter((t) => t.time).length; // these come first, by their hour
+  const reorder = (from: number, to: number) => {
+    const ids = list.map((t) => t.id);
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    api.reorder(ids);
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -81,11 +96,7 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
           </View>
 
           <View style={styles.date}>
-            <Animated.View key={day} entering={FadeIn.duration(320)}>
-              <Txt size={92} weight={p.flat ? 'bold' : 'light'} tint={p.flat ? p.accent : p.ink} maxFontSizeMultiplier={1} style={styles.number}>
-                {dayNumber(day)}
-              </Txt>
-            </Animated.View>
+            <Rolling text={String(dayNumber(day))} size={92} line={104} weight={p.flat ? 'bold' : 'light'} tint={p.flat ? p.accent : p.ink} />
             <View style={{ alignItems: 'flex-end' }}>
               <Txt size={21} weight="medium" accessibilityRole="header" style={{ paddingHorizontal: 12 }}>
                 {dayName(day)}
@@ -108,7 +119,10 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
 
           <View style={[styles.between, { gap: 14 }]}>
             <Surface kind="well" radius={27} style={styles.summary}>
-              <View style={[styles.bar, { backgroundColor: list.length ? p.accent : p.faint }]} />
+              <View>
+                <Dial size={38} stroke={6} value={list.length ? 1 - left / list.length : 0} />
+                {won > 0 && left === 0 && list.length > 0 && <Burst key={won} reach={96} count={26} />}
+              </View>
               <Txt size={15} tint={list.length ? p.ink : p.soft}>
                 {api.ready ? summary(left, list.length) : ''}
               </Txt>
@@ -132,9 +146,9 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
         )}
 
         <View style={styles.list}>
-          {list.map((task) => (
-            <Row key={task.id} task={task} day={day} today={today} onToggle={() => api.toggle(task.id, day)} onEdit={() => setSheet({ task })} onRemove={() => remove(task)} />
-          ))}
+          <Sortable items={list} idOf={(t) => t.id} gap={16} first={timed} onMove={reorder}>
+            {(task, grip) => <Row task={task} grip={grip} day={day} today={today} onToggle={() => toggle(task)} onEdit={() => setSheet({ task })} onRemove={() => remove(task)} />}
+          </Sortable>
           {api.ready && list.length === 0 && (
             <Txt tint={p.soft} style={{ textAlign: 'center', paddingTop: 14 }}>
               نهار فارغ. اضغط على + باش تزيد مهمة.
@@ -198,12 +212,13 @@ export function Today({ api, beast, widget, bottom, onQuiet, record, onRecord, o
   );
 }
 
-type RowProps = { task: Task; day: string; today: string; onToggle: () => void; onEdit: () => void; onRemove: () => void };
+type RowProps = { task: Task; /** Lifts the row to move it. */ grip: ReactNode; day: string; today: string; onToggle: () => void; onEdit: () => void; onRemove: () => void };
 
-function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
+function Row({ task, grip, day, today, onToggle, onEdit, onRemove }: RowProps) {
   const p = usePalette();
   const done = task.done.includes(day);
   const future = day > today;
+  const [ticked, setTicked] = useState(0); // ticked here and now, so it is worth a show
   const run = task.daily ? streak(task, today) : 0;
   const late = !task.daily && !done && task.date < today;
   const note = late ? 'متأخرة' : task.daily ? (run > 1 ? `كل يوم، ${daysText(run)} ورا بعض` : 'كل يوم') : '';
@@ -220,11 +235,17 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
         accessibilityLabel={task.title}
         aria-checked={done}
         style={[surfaceStyle(p, 'raisedSmall', 26), styles.check, future && { opacity: 0.5 }]}
-        onPress={onToggle}>
+        onPress={() => {
+          if (!done) setTicked(ticked + 1);
+          onToggle();
+        }}>
         {done ? (
-          <Animated.View entering={FadeIn.duration(160)}>
-            <Icon3D name="done" size={38} />
-          </Animated.View>
+          <View>
+            <Animated.View key={ticked} entering={ticked ? ZoomIn.springify().damping(9).stiffness(220) : undefined}>
+              <Icon3D name="done" size={38} />
+            </Animated.View>
+            {ticked > 0 && <Burst key={`burst-${ticked}`} />}
+          </View>
         ) : (
           <View />
         )}
@@ -251,12 +272,13 @@ function Row({ task, day, today, onToggle, onEdit, onRemove }: RowProps) {
         </View>
       )}
       {done && (
-        <Animated.View entering={FadeIn.duration(180)}>
+        <Animated.View entering={ticked ? FadeIn.duration(180) : undefined}>
           <Tap haptic accessibilityLabel={`امسح: ${task.title}`} style={styles.trash} onPress={onRemove}>
             <Trash size={20} color={q.soft} />
           </Tap>
         </Animated.View>
       )}
+      {!done && grip}
       </View>
       </PaletteContext.Provider>
     </Animated.View>
@@ -267,11 +289,9 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 18, padding: 20, gap: 16 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 46 },
   date: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  number: { lineHeight: 104, letterSpacing: -3 },
   month: { flexDirection: 'row', alignItems: 'center', marginTop: -4 },
   arrow: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
-  summary: { flex: 1, height: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  bar: { width: 3, height: 20, borderRadius: 2 },
+  summary: { flex: 1, height: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 8 },
   list: { paddingHorizontal: 18, paddingTop: 26, gap: 16 },
   extras: { paddingHorizontal: 18, paddingTop: 34, gap: 24 },
   week: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingHorizontal: 18 },

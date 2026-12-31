@@ -158,6 +158,18 @@ export function useTasks() {
     [tasks, today],
   );
 
+  /** Puts these tasks in this order, in the places they already hold in the list. */
+  const reorder = useCallback(
+    (ids: string[]) =>
+      update((list) => {
+        const byId = new Map(list.map((t) => [t.id, t]));
+        const next = ids.flatMap((id) => byId.get(id) ?? []);
+        const moving = new Set(next.map((t) => t.id));
+        return list.map((t) => (moving.has(t.id) ? next.shift()! : t));
+      }),
+    [update],
+  );
+
   /** How much of a day was done, deleted tasks included. */
   const score = useCallback(
     (day: string) => {
@@ -175,7 +187,7 @@ export function useTasks() {
     return count;
   }, [tasks, today]);
 
-  return { ready: tasks !== null, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, score, toggle, put, remove, restore };
+  return { ready: tasks !== null, tasks: tasks ?? [], today, remindersBlocked, marks, forDay, score, toggle, reorder, put, remove, restore };
 }
 
 export type TasksApi = ReturnType<typeof useTasks>;

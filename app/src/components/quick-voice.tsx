@@ -102,7 +102,7 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
     ) : hold.trouble === 'refused' && !isWeb ? (
       line('الميكروفون محبوس في الهاتف.', 'شعلو', openSettings)
     ) : hold.trouble ? (
-      line(TROUBLE[hold.trouble])
+      line(`${TROUBLE[hold.trouble]}${hold.trace && !isWeb ? `\n(${hold.trace})` : ''}`)
     ) : null;
 
   return (

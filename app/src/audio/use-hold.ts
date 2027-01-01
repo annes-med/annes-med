@@ -22,6 +22,7 @@ export function useHold(options: Options) {
   const [writing, setWriting] = useState(false);
   const [words, setWords] = useState('');
   const [trouble, setTrouble] = useState<Trouble | null>(null);
+  const [trace, setTrace] = useState('');
   const state = useRef<{ step: 'idle' | 'starting' | 'on' | 'ending'; held: boolean; since: number }>({ step: 'idle', held: false, since: 0 });
 
   const actions = useMemo(() => {
@@ -39,6 +40,7 @@ export function useHold(options: Options) {
         now.held = true;
         setTrouble(null);
         setWords('');
+        setTrace('');
         stopVoice();
         latest.current.onQuiet();
         const problem = await listener.start(setWords).catch(() => 'missing' as const);
@@ -62,7 +64,10 @@ export function useHold(options: Options) {
         setWriting(false);
         const text = tidy(heard.text);
         if (text) latest.current.onText(text);
-        else setTrouble(heard.problem ?? 'empty');
+        else {
+          setTrace(heard.trace ?? '');
+          setTrouble(heard.problem ?? 'empty');
+        }
       },
       clear: () => setTrouble(null),
     };
@@ -71,7 +76,7 @@ export function useHold(options: Options) {
   // Leaving the page ends the recording
   useEffect(() => () => void actions.end(false), [actions]);
 
-  return { ...actions, level: listener.level, startedAt, writing, words, trouble };
+  return { ...actions, level: listener.level, startedAt, writing, words, trouble, trace };
 }
 
 export type Hold = ReturnType<typeof useHold>;

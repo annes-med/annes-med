@@ -4,7 +4,7 @@ import { forget, load, save } from '../store/storage';
 import { isWeb } from '../theme';
 
 export type ListenProblem = 'refused' | 'missing' | 'network' | 'empty';
-export type Heard = { text: string; problem?: ListenProblem };
+export type Heard = { text: string; problem?: ListenProblem; /** What the phone answered, to find a fault from a picture of the screen. */ trace?: string };
 
 const GOOGLE = 'com.google.android.googlequicksearchbox';
 /** Wait this long for the last words after the finger lifts. */
@@ -12,28 +12,35 @@ const PATIENCE = 6000;
 /** The recording ends by itself after a silence; it is started again this many times without a new word. */
 const RESTARTS = 12;
 
-type Way = Pick<ExpoSpeechRecognitionOptions, 'lang' | 'continuous' | 'androidRecognitionServicePackage' | 'androidIntentOptions'>;
+type Way = Pick<ExpoSpeechRecognitionOptions, 'lang' | 'continuous' | 'androidRecognitionServicePackage'>;
 
 /** Phones differ in what they allow, so the ways are tried in turn until one gives words. */
 function ways(): Way[] {
   if (isWeb) return [{ lang: 'ar-DZ', continuous: true }];
   const google = Speech.getSpeechRecognitionServices().includes(GOOGLE) ? { androidRecognitionServicePackage: GOOGLE } : {};
-  const long = Speech.supportsRecording(); // Android 13 and later can listen through the pauses
-  const patient = { EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 60000, EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 60000 };
   return [
-    ...(long ? [{ ...google, lang: 'ar-DZ', continuous: true }] : []),
-    { ...google, lang: 'ar-DZ', continuous: false, androidIntentOptions: patient },
-    { lang: 'ar-DZ', continuous: long },
-    { lang: 'ar-EG', continuous: false, androidIntentOptions: patient },
+    // As the keyboard's own microphone does: the service opens the microphone itself
+    { lang: 'ar-DZ', continuous: false },
+    { ...google, lang: 'ar-DZ', continuous: false },
+    { lang: 'ar-EG', continuous: false },
+    // The app opens the microphone and passes the sound on, which not every service can take
+    { ...google, lang: 'ar-DZ', continuous: true },
   ];
 }
 
-const WAY = 'listen.v1';
+const WAY = 'listen.v2';
 let way = 0;
+/** This way has given words on this phone. */
 let proven = false;
-load<number>(WAY).then((saved) => {
-  if (typeof saved === 'number') [way, proven] = [saved, true];
+let blanks = 0;
+const remember = () => save(WAY, { way, proven });
+load<{ way: number; proven: boolean }>(WAY).then((saved) => {
+  if (saved) ({ way, proven } = saved);
 });
+const nextWay = () => {
+  [way, proven, blanks] = [way + 1, false, 0];
+  remember();
+};
 
 // The key of the service that wrote speech before
 forget('scribe.v1');
@@ -59,6 +66,7 @@ type Live = {
   held: boolean;
   tries: number;
   problem?: ListenProblem;
+  trace: string[];
   onWords: (text: string) => void;
   finish?: (heard: Heard) => void;
 };
@@ -74,7 +82,6 @@ function run() {
       ...all[way % all.length],
       interimResults: true,
       maxAlternatives: 1,
-      androidAudioFocus: true,
       volumeChangeEventOptions: { enabled: true, intervalMillis: 90 },
     });
   } catch {
@@ -93,10 +100,17 @@ function finish(problem?: ListenProblem) {
   live = null;
   const text = said(l);
   if (text) {
-    if (!proven) save(WAY, way);
-    proven = true;
-  } else if (!l.problem && !proven) way++; // it heard nothing: another way next time
-  l.finish(text ? { text } : { text, problem: l.problem ?? 'empty' });
+    blanks = 0;
+    if (!proven) {
+      proven = true;
+      remember();
+    }
+    return l.finish({ text });
+  }
+  const trace = `${way + 1}: ${[...new Set(l.trace)].join(' ') || '-'}`;
+  // It heard nothing: another way next time. One that worked before gets a second chance.
+  if (!isWeb && !l.problem && (!proven || ++blanks > 1)) nextWay();
+  l.finish({ text, problem: l.problem ?? 'empty', trace });
 }
 
 const OTHER_WAY = new Set<ExpoSpeechRecognitionErrorCode>(['language-not-supported', 'service-not-allowed', 'audio-capture', 'client', 'unknown']);
@@ -111,17 +125,20 @@ Speech.addListener('result', (event) => {
   } else live.maybe = text;
   live.onWords(said(live));
 });
+Speech.addListener('start', () => void live?.trace.push('start'));
+Speech.addListener('speechstart', () => void live?.trace.push('sound'));
 Speech.addListener('volumechange', (event) => {
   level = Math.min(1, Math.max(0, event.value / 10));
 });
 Speech.addListener('error', (event) => {
   if (!live) return;
+  live.trace.push(`${event.error}${'code' in event && event.code ? `/${event.code}` : ''}`);
   if (event.error === 'not-allowed') live.problem = 'refused';
   else if (event.error === 'network') live.problem = 'network';
   else if (OTHER_WAY.has(event.error)) {
     live.problem = 'missing';
-    if (!isWeb && !said(live)) [way, proven] = [way + 1, false];
-  }
+    if (!isWeb && !said(live)) nextWay();
+  } else if (!isWeb && !proven && live.tries > 0 && !said(live)) nextWay(); // two silences in a row, and it never worked here
 });
 // Always the last event, also after an error
 Speech.addListener('end', () => {
@@ -141,7 +158,7 @@ export const listener = {
   async start(onWords: (text: string) => void): Promise<ListenProblem | null> {
     if (!Speech.isRecognitionAvailable()) return 'missing';
     if (!isWeb && !(await Speech.requestPermissionsAsync()).granted) return 'refused';
-    live = { parts: [], maybe: '', held: true, tries: 0, onWords };
+    live = { parts: [], maybe: '', held: true, tries: 0, trace: [], onWords };
     run();
     return null;
   },

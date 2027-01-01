@@ -58,6 +58,7 @@ export function VoiceField({ voice, onRemove, onText, onBusy, onQuiet }: Props) 
         <Tap disabled={isWeb || hold.trouble !== 'refused'} onPress={openSettings}>
           <Txt size={14} tint={p.accent}>
             {TROUBLE[hold.trouble]}
+            {hold.trace && !isWeb ? `\n(${hold.trace})` : ''}
           </Txt>
         </Tap>
       )}

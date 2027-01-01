@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { useHold } from '../audio/use-hold';
+import type { Writing } from '../audio/listener';
 import { openSettings } from '../store/reminders';
 import { isWeb } from '../theme';
 import { LiveVoice } from './hold-mic';
@@ -11,20 +12,21 @@ import { RoundButton } from './round-button';
 import { onBar, PaletteContext, surfaceStyle, usePalette } from './surface';
 import { Tap } from './tap';
 import { Txt } from './txt';
-import { TROUBLE } from './voice-field';
+import { TROUBLE, WAITING } from './voice-field';
 
 type Done = { id: string; text: string };
 type Options = {
+  kind: Writing;
   onQuiet: () => void;
   /** Keeps what was said. Gives where it went and what to tell the user. */
   onText: (text: string) => Done;
 };
 
 /** Hold, speak, let go: it is written and kept without another tap. */
-export function useQuickVoice({ onQuiet, onText }: Options) {
+export function useQuickVoice({ kind, onQuiet, onText }: Options) {
   const [free, setFree] = useState(false); // started without a finger on the button
   const [done, setDone] = useState<Done | null>(null);
-  const hold = useHold({ onQuiet, onText: (text) => setDone(onText(text)) });
+  const hold = useHold({ kind, onQuiet, onText: (text) => setDone(onText(text)) });
   const begin = (alone: boolean) => {
     setFree(alone);
     setDone(null);
@@ -50,7 +52,7 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
   const page = usePalette();
   const p = onBar(page);
   const { hold, done, free, clear } = voice;
-  const passing = done ?? hold.trouble;
+  const passing = done ?? (hold.canRetry ? null : hold.trouble); // a recording that waits to be sent does not go away
   const latest = useRef(clear);
   latest.current = clear;
   useEffect(() => {
@@ -61,7 +63,7 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
 
   const line = (text: string, action?: string, onPress?: () => void) => (
     <>
-      <Txt size={15} tint={p.ink} numberOfLines={2} style={{ flex: 1 }} accessibilityLiveRegion="polite">
+      <Txt size={15} tint={p.ink} numberOfLines={3} style={{ flex: 1 }} accessibilityLiveRegion="polite">
         {text}
       </Txt>
       {action && (
@@ -101,6 +103,8 @@ export function QuickVoice({ voice, bottom, onEdit }: Props) {
       })
     ) : hold.trouble === 'refused' && !isWeb ? (
       line('الميكروفون محبوس في الهاتف.', 'شعلو', openSettings)
+    ) : hold.canRetry ? (
+      line(`${WAITING}${hold.trace ? `\n(${hold.trace})` : ''}`, 'عاود', hold.retry)
     ) : hold.trouble ? (
       line(`${TROUBLE[hold.trouble]}${hold.trace && !isWeb ? `\n(${hold.trace})` : ''}`)
     ) : null;

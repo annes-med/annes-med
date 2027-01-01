@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { useHold, type Hold } from '../audio/use-hold';
+import type { Writing } from '../audio/listener';
 import { stopVoice, useVoice } from '../audio/voice-player';
 import { clock, type Voice } from '../audio/voice-types';
 import { openSettings } from '../store/reminders';
@@ -19,9 +20,13 @@ export const TROUBLE: Record<NonNullable<Hold['trouble']>, string> = {
   missing: isWeb ? 'هذا المتصفح ما يكتبش الصوت. افتح الرابط في Chrome.' : 'تطبيق Google ما يخدمش في الهاتف. شعلو ولا جددو، وعاود.',
   network: 'ما كاش أنترنت. شوفها وعاود قولها.',
   empty: 'ما سمعتش كلام. عاود قولها.',
+  switched: 'الخدمة الذكية ما خدمتش. عاود قولها، نكتبها بـ Google.',
 };
 
+export const WAITING = 'ما قدرتش نبعث الصوت. شوف الأنترنت، صوتك مازالو.';
+
 type Props = {
+  kind: Writing;
   /** A recording from before, which can still be heard. */
   voice?: Voice;
   onRemove: () => void;
@@ -33,9 +38,9 @@ type Props = {
 };
 
 /** Writes what is said while its button is held. */
-export function VoiceField({ voice, onRemove, onText, onBusy, onQuiet }: Props) {
+export function VoiceField({ kind, voice, onRemove, onText, onBusy, onQuiet }: Props) {
   const p = usePalette();
-  const hold = useHold({ onQuiet, onText });
+  const hold = useHold({ kind, onQuiet, onText });
   const busy = hold.startedAt !== null || hold.writing;
   useEffect(() => onBusy(busy), [busy, onBusy]);
   useEffect(() => stopVoice, []);
@@ -55,9 +60,9 @@ export function VoiceField({ voice, onRemove, onText, onBusy, onQuiet }: Props) 
         {hold.writing && <ActivityIndicator size="small" color={p.accent} style={{ marginHorizontal: 12 }} />}
       </Surface>
       {hold.trouble && (
-        <Tap disabled={isWeb || hold.trouble !== 'refused'} onPress={openSettings}>
+        <Tap disabled={!hold.canRetry && (isWeb || hold.trouble !== 'refused')} onPress={hold.canRetry ? hold.retry : openSettings}>
           <Txt size={14} tint={p.accent}>
-            {TROUBLE[hold.trouble]}
+            {hold.canRetry ? `${WAITING} اضغط هنا ونعاود.` : TROUBLE[hold.trouble]}
             {hold.trace && !isWeb ? `\n(${hold.trace})` : ''}
           </Txt>
         </Tap>

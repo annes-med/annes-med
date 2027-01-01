@@ -77,6 +77,7 @@ export function Today({ api, beast, lock, widget, prayerClock, bottom, record, o
 
   const home = day < today ? today : day; // a new task is not put on a day that is over
   const voice = useQuickVoice({
+    kind: 'task',
     onQuiet,
     onText: (text) => {
       setRemoved(null);

@@ -1,10 +1,20 @@
 import { ExpoSpeechRecognitionModule as Speech, type ExpoSpeechRecognitionErrorCode, type ExpoSpeechRecognitionOptions } from 'expo-speech-recognition';
 
 import { forget, load, save } from '../store/storage';
+import { tidy } from '../store/tidy';
 import { isWeb } from '../theme';
 
-export type ListenProblem = 'refused' | 'missing' | 'network' | 'empty';
-export type Heard = { text: string; problem?: ListenProblem; /** What the phone answered, to find a fault from a picture of the screen. */ trace?: string };
+/** What the words are for. */
+export type Writing = 'task' | 'note';
+export type ListenProblem = 'refused' | 'missing' | 'network' | 'empty' | 'switched';
+export type Heard = { text: string; problem?: ListenProblem; /** What the phone answered, to find a fault from a picture of the screen. */ trace?: string; /** Writes the same recording again. */ again?: () => Promise<Heard> };
+export type Engine = {
+  start: (onWords: (text: string) => void) => Promise<ListenProblem | null>;
+  stop: () => Promise<Heard>;
+  cancel: () => void;
+  /** How loud the voice is right now, 0 to 1. */
+  level: () => number;
+};
 
 const GOOGLE = 'com.google.android.googlequicksearchbox';
 /** Wait this long for the last words after the finger lifts. */
@@ -105,7 +115,7 @@ function finish(problem?: ListenProblem) {
       proven = true;
       remember();
     }
-    return l.finish({ text });
+    return l.finish({ text: tidy(text) });
   }
   const trace = `${way + 1}: ${[...new Set(l.trace)].join(' ') || '-'}`;
   // It heard nothing: another way next time. One that worked before gets a second chance.
@@ -154,8 +164,9 @@ Speech.addListener('end', () => {
   setTimeout(() => (live === l && l.held ? run() : live === l && finish()), 80);
 });
 
-export const listener = {
-  async start(onWords: (text: string) => void): Promise<ListenProblem | null> {
+/** The phone's or the browser's own recognition. */
+export const listener: Engine = {
+  async start(onWords) {
     if (!Speech.isRecognitionAvailable()) return 'missing';
     if (!isWeb && !(await Speech.requestPermissionsAsync()).granted) return 'refused';
     live = { parts: [], maybe: '', held: true, tries: 0, trace: [], onWords };
@@ -163,7 +174,7 @@ export const listener = {
     return null;
   },
   /** The words, once the last of them has arrived. */
-  stop(): Promise<Heard> {
+  stop() {
     const l = live;
     if (!l) return Promise.resolve({ text: '', problem: 'empty' });
     return new Promise((resolve) => {
@@ -185,6 +196,5 @@ export const listener = {
     level = 0;
     Speech.abort();
   },
-  /** How loud the voice is right now, 0 to 1. Browsers do not say. */
-  level: () => level,
+  level: () => level, // browsers do not say
 };

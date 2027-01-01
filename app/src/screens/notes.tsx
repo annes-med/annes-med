@@ -28,6 +28,7 @@ export function Notes({ api, bottom, onQuiet }: { api: NotesApi; bottom: number;
   const [removed, setRemoved] = useState<Note | null>(null);
   const [search, setSearch] = useState('');
   const voice = useQuickVoice({
+    kind: 'note',
     onQuiet,
     onText: (text) => {
       setRemoved(null);

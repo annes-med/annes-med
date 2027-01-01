@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { tidy } from '../store/tidy';
-import { listener, type ListenProblem } from './listener';
+import { listener, type Engine, type Heard, type ListenProblem, type Writing } from './listener';
+import { useScribe } from './scribe';
 import { stopVoice } from './voice-player';
 
 /** A shorter press is a tap by mistake. */
@@ -12,10 +12,15 @@ const TAIL = 300;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Trouble = 'short' | ListenProblem;
-type Options = { /** Silence other sounds before listening. */ onQuiet: () => void; /** What was said, tidied. */ onText: (text: string) => void };
+type Options = { kind: Writing; /** Silence other sounds before listening. */ onQuiet: () => void; /** What was said, tidied. */ onText: (text: string) => void };
 
 /** Writes what is said from `begin` until `end`, as a finger goes down and up. */
 export function useHold(options: Options) {
+  const scribe = useScribe(options.kind);
+  const engine = useRef<Engine>(listener); // the one this recording began with
+  const again = useRef<Heard['again']>(undefined);
+  const choose = useRef(scribe);
+  choose.current = scribe;
   const latest = useRef(options);
   latest.current = options;
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -28,22 +33,32 @@ export function useHold(options: Options) {
   const actions = useMemo(() => {
     const now = state.current;
     const drop = (why: Trouble | null) => {
-      listener.cancel();
+      engine.current.cancel();
       now.step = 'idle';
       setStartedAt(null);
       setTrouble(why);
+    };
+    const settle = (heard: Heard) => {
+      now.step = 'idle';
+      setWriting(false);
+      again.current = heard.again;
+      if (heard.text) return latest.current.onText(heard.text);
+      setTrace(heard.trace ?? '');
+      setTrouble(heard.problem ?? 'empty');
     };
     return {
       async begin() {
         if (now.step !== 'idle') return;
         now.step = 'starting';
         now.held = true;
+        again.current = undefined;
+        engine.current = choose.current ?? listener;
         setTrouble(null);
         setWords('');
         setTrace('');
         stopVoice();
         latest.current.onQuiet();
-        const problem = await listener.start(setWords).catch(() => 'missing' as const);
+        const problem = await engine.current.start(setWords).catch(() => 'missing' as const);
         if (problem) return drop(problem);
         // Lifted while the phone asked to allow the microphone
         if (!now.held) return drop('short');
@@ -59,24 +74,25 @@ export function useHold(options: Options) {
         setStartedAt(null);
         setWriting(true);
         await wait(TAIL);
-        const heard = await listener.stop();
-        now.step = 'idle';
-        setWriting(false);
-        const text = tidy(heard.text);
-        if (text) latest.current.onText(text);
-        else {
-          setTrace(heard.trace ?? '');
-          setTrouble(heard.problem ?? 'empty');
-        }
+        settle(await engine.current.stop().catch((): Heard => ({ text: '', problem: 'empty' })));
+      },
+      /** Tries the recording that could not be sent once more. */
+      async retry() {
+        if (now.step !== 'idle' || !again.current) return;
+        now.step = 'ending';
+        setTrouble(null);
+        setWriting(true);
+        settle(await again.current());
       },
       clear: () => setTrouble(null),
+      level: () => engine.current.level(),
     };
   }, []);
 
   // Leaving the page ends the recording
   useEffect(() => () => void actions.end(false), [actions]);
 
-  return { ...actions, level: listener.level, startedAt, writing, words, trouble, trace };
+  return { ...actions, canRetry: trouble === 'network' && !!again.current, startedAt, writing, words, trouble, trace };
 }
 
 export type Hold = ReturnType<typeof useHold>;

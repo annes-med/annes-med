@@ -117,7 +117,7 @@ export function TaskSheet({ task, day, prayerClock, onQuiet, onSave, onRemove, o
           style={[input, styles.title, { height: 32 + lines * 26 }, isWeb && { textAlign: 'right' }]}
         />
       </Surface>
-      <VoiceField voice={voice} onRemove={() => setVoice(undefined)} onText={(said) => fill(said, title.trim())} onBusy={setRecording} onQuiet={onQuiet} />
+      <VoiceField kind="task" voice={voice} onRemove={() => setVoice(undefined)} onText={(said) => fill(said, title.trim())} onBusy={setRecording} onQuiet={onQuiet} />
       {got && (
         <Animated.View entering={FadeInDown.duration(260)} style={[hueStyle(p, 'teal', 24), styles.got]}>
           <Check size={20} color={p.hues.teal.ink} strokeWidth={2.8} />
